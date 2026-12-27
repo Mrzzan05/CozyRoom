@@ -1,0 +1,157 @@
+name: Cozy Room CI & Android APK
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Also publish a GitHub Release with the built APK'
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: 'Release tag (e.g. v0.1.0-phase1) when create_release is true'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality Gates (Layers, Typecheck, Test, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 (required by Capacitor 9)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check architectural layer boundaries
+        run: npm run check:layers
+
+      - name: Run strict TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run unit test suite
+        run: npm test
+
+      - name: Build production web bundle
+        run: npm run build
+
+  android-apk:
+    name: Build Android Debug APK
+    needs: quality
+    runs-on: ubuntu-latest
+    outputs:
+      apk_filename: ${{ steps.package.outputs.apk_filename }}
+      version_label: ${{ steps.package.outputs.version_label }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle and sync Capacitor Android assets
+        run: npm run android:sync
+
+      - name: Verify synced Capacitor plugins and offline assets
+        run: |
+          test -f android/app/src/main/assets/capacitor.plugins.json
+          test -f android/app/src/main/assets/public/draco/draco_decoder.wasm
+          grep -q "@capacitor/preferences" android/app/src/main/assets/capacitor.plugins.json
+          grep -q "@capacitor/filesystem" android/app/src/main/assets/capacitor.plugins.json
+          grep -q "@capacitor/share" android/app/src/main/assets/capacitor.plugins.json
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Build Android Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Stage versioned APK artifact
+        id: package
+        shell: bash
+        run: |
+          PKG_VER=$(node -p "require('./package.json').version")
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            LABEL="${GITHUB_REF_NAME}"
+          elif [[ "${{ inputs.release_tag }}" != "" ]]; then
+            LABEL="${{ inputs.release_tag }}"
+          else
+            LABEL="v${PKG_VER}-${SHORT_SHA}"
+          fi
+          APK_NAME="CozyRoom-${LABEL}-debug.apk"
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist-apk/${APK_NAME}"
+          echo "apk_filename=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_label=${LABEL}" >> "$GITHUB_OUTPUT"
+          ls -lh "dist-apk/${APK_NAME}"
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.apk_filename }}
+          path: dist-apk/*.apk
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release with APK
+    needs: android-apk
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.android-apk.outputs.apk_filename }}
+          path: dist-apk
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.android-apk.outputs.version_label }}
+          name: Cozy Room ${{ needs.android-apk.outputs.version_label }}
+          generate_release_notes: true
+          prerelease: true
+          files: dist-apk/*.apk
