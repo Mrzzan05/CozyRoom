@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# Capacitor native projects:
+# android/ is tracked so custom native config, MainActivity, manifest, Gradle, icons & splash persist;
+# build artifacts, local.properties, and synced web assets inside android/ are ignored by android/.gitignore.
+android/.idea/
+ios/
+
+# Logs & caches
+npm-debug.log*
+*.log
+.vite/
+coverage/
+
+# Local built Android binaries & release staging
+*.apk
+*.aab
+releases/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

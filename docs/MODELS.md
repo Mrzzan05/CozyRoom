@@ -1,0 +1,54 @@
+# Cozy Room 3D Model Assets (`public/models/`)
+
+Drop sculpted, Draco-compressed `.glb` (glTF 2.0) furniture and decor assets into `public/models/` to upgrade any catalog item from its procedural mesh to a custom 3D model — with **zero gameplay or renderer code changes**.
+
+> Note: This guide lives under `docs/MODELS.md` (not `public/models/`) so developer documentation is never bundled into `dist/` or the Android APK.
+
+## 1. Active & Planned Naming Convention
+
+Match the catalog item's `id` in `src/content/catalog/baseCatalog.ts`:
+
+```text
+public/models/
+  armchair_mustard.glb      # Active (Draco glTF 2.0)
+  teapot_ceramic_set.glb    # Active (Draco glTF 2.0)
+  vinyl_player_retro.glb    # Active (Draco glTF 2.0)
+  desk_oak.glb              # Planned
+  bookshelf_tall.glb        # Planned
+  lamp_desk_warm.glb        # Planned
+  plant_monstera.glb        # Planned
+```
+
+## 2. Mobile Android Budgets (`docs/ARCHITECTURE.md` & `AGENTS.md`)
+
+- **Hero furniture (`desk_oak`, `armchair_mustard`, `bookshelf_tall`)**: `<= 2,000–4,000` triangles per model
+- **Small props & decor (`mug_ceramic`, `books_stack`, `lamp_desk_warm`)**: `<= 500–1,200` triangles per model
+- **Primitives per `.glb`**: `<= 2` draw-call primitives per model
+- **Room total visible budget**: `<= 40,000` triangles across the entire room
+- **Textures**: max `512×512` (or `1024×1024` for shared atlases), WebP or PNG embedded in the `.glb`
+- **Orientation**: right-handed Y-up, front of furniture facing **`+Z`** (for wall items, back facing `-Z` / front facing `+Z`). `ModelAssetMesh` automatically normalizes uniform scale and aligns the bottom (`y = 0`) for floor/tabletop items or back (`z = 0`) for wall items to the item's grid footprint.
+
+## 3. Draco Compression (Required for Offline Android Builds)
+
+Compress `.glb` exports using `@gltf-transform/cli` before dropping them into `public/models/`:
+
+```bash
+npx @gltf-transform/cli optimize input.glb public/models/desk_oak.glb --compress draco --texture-compress webp --texture-size 512
+```
+
+Offline WASM Draco decoders (`draco_decoder.wasm` + `draco_wasm_wrapper.js`, ~251 KB total) are bundled in `public/draco/` (refreshed anytime via `npm run prepare:draco`) so models decode 100% offline inside Capacitor Android WebView (API 26+ / WebAssembly). The legacy 512 KB `draco_decoder.js` asm.js fallback is intentionally omitted to keep APK size lean.
+
+## 4. Wiring `modelUrl` in `src/content/catalog/baseCatalog.ts`
+
+Add a relative `modelUrl` to any item's `visual` object:
+
+```ts
+visual: {
+  shape: 'desk',
+  primaryColor: '#B9824D',
+  accentColor: '#855832',
+  modelUrl: './models/desk_oak.glb',
+},
+```
+
+While loading — or if a `.glb` file is missing or fails to decode — `ModelAssetMesh` automatically falls back to `ProceduralItemMesh` without crashing.
