@@ -27,6 +27,12 @@ coverage/
 *.aab
 releases/
 
+# Blender backup autosaves & reproducible intermediate renders/textures (packed in .blend)
+*.blend1
+*.blend2
+assets-src/**/renders/
+assets-src/**/textures/
+
 # Editor / OS
 .DS_Store
 Thumbs.db

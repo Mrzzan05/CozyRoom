@@ -147,6 +147,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'desk',
       primaryColor: '#B9824D',
       accentColor: '#855832',
+      modelUrl: './models/desk_oak.glb',
     },
   },
   {

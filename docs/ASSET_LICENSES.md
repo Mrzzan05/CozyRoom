@@ -7,6 +7,7 @@ Every external library, 3D model, texture, audio asset, font, and agent skill bu
 | Asset Path | Origin | License | Notes |
 | --- | --- | --- | --- |
 | `public/models/armchair_mustard.glb` | Original procedural/Blender export for Cozy Room | Project-owned (Proprietary/Original) | Draco-compressed glTF 2.0 |
+| `public/models/desk_oak.glb` | Original Blender 5.3 sculpted & Cycles-baked hero asset (`assets-src/desk_oak/`) | Project-owned (Proprietary/Original) | Phase 2 G1 — Draco glTF 2.0 + 2× supersampled `512×512` WebP BaseColor/ORM/Normal (91.2 KB, 1 draw call) |
 | `public/models/teapot_ceramic_set.glb` | Original procedural/Blender export for Cozy Room | Project-owned (Proprietary/Original) | Draco-compressed glTF 2.0 |
 | `public/models/vinyl_player_retro.glb` | Original procedural/Blender export for Cozy Room | Project-owned (Proprietary/Original) | Draco-compressed glTF 2.0 |
 | `public/textures/vistas/vista_*.jpg` | Original generated window vistas for Cozy Room | Project-owned (Proprietary/Original) | Offline morning / golden hour / rainy night backdrops |
