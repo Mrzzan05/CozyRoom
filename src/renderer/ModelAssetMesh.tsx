@@ -170,6 +170,27 @@ export function getLightingModelEmissiveIntensity(mood: LightingMood): number {
   return 0.24;
 }
 
+/**
+ * Pure, zero-allocation ambient breeze sway angles (in radians) for named
+ * `*Foliage` nodes inside botanical GLB models (keeps the pot rock-solid while
+ * giving the upper canopy a subtle living breath).
+ */
+export function computeFoliageBreezeSwayX(
+  elapsedSeconds: number,
+  phaseOffset = 0,
+): number {
+  const t = elapsedSeconds + phaseOffset;
+  return 0.011 * Math.sin(t * 0.85) + 0.005 * Math.sin(t * 1.47 + 0.9);
+}
+
+export function computeFoliageBreezeSwayZ(
+  elapsedSeconds: number,
+  phaseOffset = 0,
+): number {
+  const t = elapsedSeconds + phaseOffset;
+  return 0.009 * Math.cos(t * 0.67 + 0.4) + 0.004 * Math.sin(t * 1.23 + 2.1);
+}
+
 function LoadedGltfModel({
   modelUrl,
   item,
@@ -197,6 +218,7 @@ function LoadedGltfModel({
     const cloned = cloneSkeletonScene(gltf.scene);
     const shouldCastShadow = !isGhost && item.category !== 'rug';
     const shouldModulateEmissive = !isGhost && item.category === 'lighting';
+    const shouldDetectFoliageSway = !isGhost && item.category === 'plant';
     const initialEmissiveIntensity = getLightingModelEmissiveIntensity(
       latestMoodRef.current,
     );
@@ -205,8 +227,20 @@ function LoadedGltfModel({
       THREE.Material,
       THREE.MeshStandardMaterial
     >();
+    let foliageSwayNode: THREE.Object3D | null = null;
+    let foliageBaseRotX = 0;
+    let foliageBaseRotZ = 0;
 
     cloned.traverse((obj) => {
+      if (
+        shouldDetectFoliageSway &&
+        foliageSwayNode === null &&
+        /Foliage$/i.test(obj.name)
+      ) {
+        foliageSwayNode = obj;
+        foliageBaseRotX = obj.rotation.x;
+        foliageBaseRotZ = obj.rotation.z;
+      }
       if (obj instanceof THREE.Mesh) {
         obj.castShadow = shouldCastShadow;
         obj.receiveShadow = !isGhost;
@@ -259,6 +293,9 @@ function LoadedGltfModel({
       scale: transform.scale,
       position: transform.position,
       emissiveMaterials: clonedEmissiveMaterials,
+      foliageSwayNode: foliageSwayNode as THREE.Object3D | null,
+      foliageBaseRotX,
+      foliageBaseRotZ,
     };
   }, [
     gltf.scene,
@@ -278,22 +315,30 @@ function LoadedGltfModel({
     };
   }, [normalized.emissiveMaterials]);
 
-  useFrame((_, rawDelta) => {
+  useFrame((state, rawDelta) => {
     const mats = normalized.emissiveMaterials;
-    if (mats.length === 0) {
-      return;
+    if (mats.length > 0) {
+      const target = getLightingModelEmissiveIntensity(mood);
+      const step = 1 - Math.exp(-Math.min(rawDelta, 0.05) * 5.0);
+      for (let i = 0; i < mats.length; i++) {
+        const mat = mats[i];
+        if (!mat) {
+          continue;
+        }
+        const diff = target - mat.emissiveIntensity;
+        if (Math.abs(diff) > 0.002) {
+          mat.emissiveIntensity += diff * step;
+        }
+      }
     }
-    const target = getLightingModelEmissiveIntensity(mood);
-    const step = 1 - Math.exp(-Math.min(rawDelta, 0.05) * 5.0);
-    for (let i = 0; i < mats.length; i++) {
-      const mat = mats[i];
-      if (!mat) {
-        continue;
-      }
-      const diff = target - mat.emissiveIntensity;
-      if (Math.abs(diff) > 0.002) {
-        mat.emissiveIntensity += diff * step;
-      }
+
+    const swayNode = normalized.foliageSwayNode;
+    if (swayNode) {
+      const elapsed = state.clock.elapsedTime;
+      swayNode.rotation.x =
+        normalized.foliageBaseRotX + computeFoliageBreezeSwayX(elapsed);
+      swayNode.rotation.z =
+        normalized.foliageBaseRotZ + computeFoliageBreezeSwayZ(elapsed);
     }
   });
 

@@ -13,9 +13,9 @@ public/models/
   armchair_mustard.glb      # Active (Phase 2 G2 — Draco glTF 2.0 + WebP)
   desk_oak.glb              # Active (Phase 2 G1 — Draco glTF 2.0 + WebP)
   lamp_desk_warm.glb        # Active (Phase 2 G3 — Draco glTF 2.0 + WebP + Emissive)
+  plant_monstera.glb        # Active (Phase 2 G4 — Draco glTF 2.0 + WebP, 2 primitives w/ foliage sway)
   teapot_ceramic_set.glb    # Active (Draco glTF 2.0)
   vinyl_player_retro.glb    # Active (Draco glTF 2.0)
-  plant_monstera.glb        # Planned (Phase 2 G4)
   bookshelf_tall.glb        # Planned (Phase 4)
 ```
 

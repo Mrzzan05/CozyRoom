@@ -257,6 +257,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       primaryColor: '#4E7A51',
       accentColor: '#C67B5C',
       variant: 'monstera',
+      modelUrl: './models/plant_monstera.glb',
     },
   },
   {

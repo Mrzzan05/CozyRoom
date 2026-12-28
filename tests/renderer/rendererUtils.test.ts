@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { BASE_CATALOG, BASE_CATALOG_ITEMS, ROOM_01_ATTIC_NOOK } from '../../src/content';
 import { RoomDefinitionSchema, type SurfaceId } from '../../src/core';
 import {
+  computeFoliageBreezeSwayX,
+  computeFoliageBreezeSwayZ,
   computeNormalizedModelTransform,
   getLightingModelEmissiveIntensity,
   resolveAssetUrl,
@@ -238,5 +240,23 @@ describe('Renderer utilities (surfaceCoords, windowLayout, geometryBatch, ModelA
     expect(morning).toBeGreaterThan(0);
     expect(golden).toBeGreaterThan(morning);
     expect(night).toBeGreaterThan(golden);
+  });
+
+  it('keeps botanical foliage breeze sway gentle, bounded, and non-zero across time', () => {
+    let maxAbsX = 0;
+    let maxAbsZ = 0;
+    for (let s = 0; s <= 120; s++) {
+      const t = s * 0.25;
+      const rx = computeFoliageBreezeSwayX(t);
+      const rz = computeFoliageBreezeSwayZ(t);
+      expect(Number.isFinite(rx)).toBe(true);
+      expect(Number.isFinite(rz)).toBe(true);
+      maxAbsX = Math.max(maxAbsX, Math.abs(rx));
+      maxAbsZ = Math.max(maxAbsZ, Math.abs(rz));
+    }
+    expect(maxAbsX).toBeGreaterThan(0.008);
+    expect(maxAbsX).toBeLessThan(0.025);
+    expect(maxAbsZ).toBeGreaterThan(0.006);
+    expect(maxAbsZ).toBeLessThan(0.025);
   });
 });
