@@ -12,7 +12,8 @@ An **offline-first 3D diorama room-cleaning and renovation game** built for **An
 
 - **Offline-First Android Shell**: Runs 100% offline inside Capacitor 9 WebView with bundled WASM Draco decoders, native `@capacitor/preferences` persistence, `@capacitor/haptics`, and `@capacitor/filesystem` + `@capacitor/share` photo export.
 - **Deterministic Pure-Core Engine (`src/core/`)**: Zero React, Three.js, DOM, or browser globals inside simulation code; versioned `v3` Zod save schema with lossless `rle_u8` surface mask persistence and room-version entity merge.
-- **Stylized-Realism Golden Slice (Phase 2 Complete)**: All five Hero Blender 5.3 assets (`G1`–`G5`, Draco + WebP `< 100 KB`, `<= 2` primitives), 3-mood Cycles-baked shell lightmaps (`<= 3` live analytic lights), realistic architectural distress, floor+tabletop contact shadows, beveled walnut dollhouse plinth, 32 verified CC0 audio samples with a 3-channel Music/SFX/Ambience mixer, tactile wet-trail mop feel, configurable `Low/Medium/High` Quality Tiers with idle render throttling, toggleable live Perf HUD, and in-canvas 360° Hero Close-Up Inspect Mode.
+- **Stylized-Realism Golden Slice & Renovation Notebook UI (Phases 2 & 3 Complete)**: All five Hero Blender 5.3 assets (`G1`–`G5`, Draco + WebP `< 100 KB`, `<= 2` primitives), 3-mood Cycles-baked shell lightmaps (`<= 3` live analytic lights), realistic architectural distress, floor+tabletop contact shadows, beveled walnut dollhouse plinth, 32 verified CC0 audio samples with a 3-channel Music/SFX/Ambience mixer, tactile wet-trail mop feel, configurable `Low/Medium/High` Quality Tiers with idle render throttling, toggleable live Perf HUD, in-canvas 360° Hero Close-Up Inspect Mode, and the bilingual **EN + Persian (`فارسی` RTL)** Hybrid **"Renovation Notebook"** UI across all 10 screens with 22 real Cycles-rendered transparent 3D catalog thumbnails and offline **Vazirmatn** typography.
+- **3-Device Real Android Verification**: Verified on **Samsung Galaxy A7 (2017)** (`LOW 1.00×`), **Xiaomi Redmi 10A** (`MED 1.50×`), and **Samsung Galaxy S24 Ultra** (`HIGH 1.75×`, `97–120 FPS` active).
 - **Mobile-First Touch Controls**: Designed for `360×800` portrait and landscape touchscreens with `>= 48×48px` CSS touch targets, safe-area padding, and dedicated touch arbitration so 2-finger pinch/orbit never fights 1-finger scrubbing/painting.
 
 ### Phase 2 Golden Slice — Hero Assets (`G1`–`G5`)
@@ -69,7 +70,7 @@ Run before committing any change:
 ```bash
 npm run check:layers   # Verifies strict layer boundaries (0 violations)
 npm run typecheck      # Strict tsc --noEmit across app + pure core
-npm test               # Runs Vitest suite (19 files, 139 tests)
+npm test               # Runs Vitest suite (20 files, 145 tests)
 npm run build          # Builds production web bundle (Vite 8)
 ```
 
@@ -103,6 +104,6 @@ Tagged releases (`v*`) automatically run all quality gates, build the Android De
 - [x] **Phase 1**: Art Direction Bible, 4 visual moodboards, tiered asset registry, GitHub Actions CI & APK pipeline
 - [x] **Phase 2 (Part 1)**: All 5 Golden Slice Hero Blender assets (`G1`–`G5`) sculpted, baked, integrated, and verified
 - [x] **Phase 2 (Part 2)**: 3-mood Cycles-baked shell lightmaps (`<= 3` live lights), realistic architectural distress, wet-trail mop feel & CC0 3-channel audio mixer, Quality Tiers (`Low/Medium/High`) + idle throttling, live Perf HUD, and 360° Close-Up Hero Inspect Mode
-- [ ] **Phase 3**: "Renovation Notebook" UI/UX redesign (bilingual EN + FA/RTL, real `.glb` catalog thumbnails)
+- [x] **Phase 3**: "Renovation Notebook" Hybrid UI/UX redesign (all 10 screens, bilingual EN + FA/RTL with offline Vazirmatn, 22 real Cycles-rendered 3D catalog thumbnails, 3-device Android QA)
 - [ ] **Phase 4**: Complete Room 01 (*Cozy Attic Nook*) discovery loop & Room 02 (*Botanical Sunroom Studio*) conservatory overhaul
 - [ ] **Phase 5–6**: Real-Room Capture pipeline & scalable room packs

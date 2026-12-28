@@ -2,6 +2,31 @@
 
 All notable user-facing changes to **Cozy Room** are documented in this file.
 
+## [0.3.0-phase3-notebook-ui] - 2026-12-29 (Phase 3 "Renovation Notebook" UI/UX & 3-Device Android QA)
+
+### Added
+- **Hybrid "Renovation Notebook" UI/UX Redesign (All 10 Screens)**: Warm oiled-walnut & antique-brass HUD rails paired with tactile cream cotton-paper sheets, dot-grid pages, angled washi tape, crimson wax seals, and tilted Polaroid frames across Splash, Neighborhood Map, In-Room HUD, Collapsible Checklist Popover, 2-Column Decor Catalog & Item Tray, Notebook Settings, 5-Step Organic Onboarding Strip, Photo Mode Postcard Frame, 360° Hero Inspect Bar, and Before/After Completion Celebration Modal with interactive slider.
+- **Full Bilingual English (LTR) & Persian (`فارسی`, RTL) Support**: 100% localized UI copy, room names, 29 catalog items, 8 paint swatches, secret memory notes, hero craft notes, Persian numerals, RTL layout mirroring, and bundled offline **Vazirmatn v33.003** (`Regular / SemiBold / Bold`, SIL OFL 1.1, `152.7 KB`).
+- **22 Real Cycles-Rendered 3D Catalog Thumbnails**: Replaced colored placeholder dots in the Decor Catalog and Neighborhood previews with crisp transparent-alpha WebP 3D renders (`198.3 KB` total, `0` extra runtime WebGL contexts) generated directly from our sculpted Blender `.blend` assets and studio props.
+- **Accessible Text Scaling & Android Navigation Stack**: Added `100% / 115% / 130%` text scaling (`normal / large / xlarge`) with fixed `48×48px` touch targets, `Reduced Motion` overrides, and clean Android Back button unwinding (overlays → room → Neighborhood → double-back exit).
+- **Postcard Snapshot Framing & Before/After Memory Capture**: Automatically captures a dusty "Before" room preview and renders an interactive Before/After wipe slider + optional Polaroid postcard frame on room completion and photo export.
+
+### Changed
+- **Approved Stylized-Realism Mobile Budgets**: Updated `AGENTS.md`, `docs/ARCHITECTURE.md`, and `docs/MODELS.md` to `<= 180,000` visible triangles/room (Hero `5k–15k`, Secondary `1k–4k`, Filler `<= 1k`), `<= 90` baseline draw calls, and mandatory `Low / Med / High` Quality Tiers + idle throttling.
+- **Immediate Resize / Room-Entry Canvas Wakeup**: `DioramaCanvas` now wakes `AdaptiveRenderLoop` immediately on viewport resize, orientation flip, and screen transition so `IDLE` throttling never leaves a blank frame.
+
+### Fixed
+- Replaced Unicode gear glyph in `SettingsSheet` header with a crisp monochrome SVG `<GearIcon />` so legacy Android WebViews (Android 8 / Galaxy A7 2017) never render a colored system emoji.
+- Prevented horizontal overflow at `115%` Persian RTL in `SettingsSheet` sliders, `ChecklistPopover` layout, and the 7-tool bottom dock on `360×800` portrait screens.
+
+### Verified
+- **Automated Gates**: `npm run check:layers` (80 files, 0 violations), `npm run typecheck` (0 errors), `npm test` (20 files, 145 tests), `npm run build`, `npm run android:sync` (all 5 Capacitor plugins, 6 GLBs, 4 lightmaps, 22 WebP thumbnails, 3 Vazirmatn fonts, 32 CC0 OGGs synced).
+- **Live `360×800` Browser QA (EN LTR + FA RTL at 115%)**: `0` console/network errors, `0` touch targets `< 48×48px`.
+- **Real 3-Device Android QA (Tested & Approved)**:
+  - **Samsung Galaxy A7 (2017)** (`LOW 1.00×`, Reduced Motion On): `7 FPS IDLE` (`133.5ms`, `68 DC`, `120.1k` tris) — smooth & legible on legacy hardware.
+  - **Xiaomi Redmi 10A** (`MED 1.50×`, Rainy Night): `15 FPS IDLE` (`68.2ms`, `78 DC`, `132.6k` tris) — clean rendering & controls.
+  - **Samsung Galaxy S24 Ultra** (`HIGH 1.75×`, 100% decorated): `32 FPS IDLE` (`30.9ms`, `118 DC`, `156.1k` tris; `97–120 FPS` active) — crisp & responsive.
+
 ## [0.2.0-phase2-golden-slice] - 2026-12-28 (Phase 2 Golden Slice Complete)
 
 ### Added
