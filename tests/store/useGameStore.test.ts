@@ -456,4 +456,63 @@ describe('useGameStore — Persistence, Lifecycle, Crowbar, Back Stack & Undo (T
     expect(backup).not.toBeNull();
     expect(backup).toContain('incompatible_room_save');
   });
+
+  it('persists quality tier, reduced motion, Perf HUD, audio mix, and manages Hero Inspect Mode + Android Back cleanly', () => {
+    const store = createGameStore();
+
+    store.getState().setQualityTier('low');
+    store.getState().toggleReducedMotion();
+    store.getState().togglePerfHud();
+    store.getState().setAudioMixVolume('musicVolume', 0.3);
+    store.getState().setAudioMixVolume('sfxVolume', 0.7);
+    store.getState().setAudioMixVolume('ambienceVolume', 0.5);
+
+    expect(store.getState().qualityTier).toBe('low');
+    expect(store.getState().reducedMotion).toBe(true);
+    expect(store.getState().showPerfHud).toBe(true);
+    expect(store.getState().audioMix).toEqual({
+      musicVolume: 0.3,
+      sfxVolume: 0.7,
+      ambienceVolume: 0.5,
+    });
+
+    // Reloading a fresh store instance preserves all preferences cleanly
+    const reloaded = createGameStore();
+    expect(reloaded.getState().qualityTier).toBe('low');
+    expect(reloaded.getState().reducedMotion).toBe(true);
+    expect(reloaded.getState().showPerfHud).toBe(true);
+
+    // Hero Close-Up Inspect Mode lifecycle & Android Back exit
+    reloaded.getState().openInspectMode('desk_main');
+    expect(reloaded.getState().inspectedEntityId).toBe('desk_main');
+    reloaded.getState().toggleInspectAutoSpin();
+    expect(reloaded.getState().inspectAutoSpin).toBe(true);
+
+    // Pressing Android Back exits Inspect Mode instead of minimizing app
+    expect(reloaded.getState().handleAndroidBack()).toBe(true);
+    expect(reloaded.getState().inspectedEntityId).toBeNull();
+    expect(reloaded.getState().inspectAutoSpin).toBe(false);
+
+    // Active mop stroke with worldPoint emits tactile soap_suds FX burst
+    reloaded.getState().selectTool('mop_sponge');
+    reloaded.getState().beginStroke();
+    const res = reloaded.getState().strokeSurface(
+      {
+        tool: 'mop_sponge',
+        surfaceId: 'floor',
+        fromU: 0.82,
+        fromV: 0.34,
+        toU: 0.84,
+        toV: 0.35,
+        radiusUv: 0.065,
+        radiusMeters: 0.26,
+      },
+      { speed: 0.72, worldPoint: [3.3, 0.01, 1.4] },
+    );
+    reloaded.getState().commitStroke();
+    expect(res.changed).toBe(true);
+    expect(
+      reloaded.getState().fxQueue.some((burst) => burst.kind === 'soap_suds'),
+    ).toBe(true);
+  });
 });

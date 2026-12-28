@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_AUDIO_MIX,
+  getAudioMix,
+  inferMaterialAudioFamily,
   isAudioMuted,
+  parseAudioMix,
   playSfx,
   resetAudioForTesting,
   setAudioAppPaused,
+  setAudioMix,
   setAudioMuted,
   unlockCozyAudio,
 } from '../../src/platform/audio';
@@ -383,5 +388,48 @@ describe('Platform Audio, Haptics & Lifecycle (Task 15 & 16)', () => {
     expect(env.docListeners.get('visibilitychange')?.size ?? 0).toBe(0);
     expect(env.windowListeners.get('pagehide')?.size ?? 0).toBe(0);
     expect(env.windowListeners.get('pageshow')?.size ?? 0).toBe(0);
+  });
+
+  it('persists separate Music / SFX / Ambience volumes, clamps invalid payloads, and honors SFX=0 & material inference', () => {
+    expect(getAudioMix()).toEqual(DEFAULT_AUDIO_MIX);
+
+    const updated = setAudioMix({
+      musicVolume: 0.25,
+      sfxVolume: 0.0,
+      ambienceVolume: 0.9,
+    });
+    expect(updated).toEqual({
+      musicVolume: 0.25,
+      sfxVolume: 0,
+      ambienceVolume: 0.9,
+    });
+
+    // When SFX volume is 0, playSfx exits cleanly without spawning new nodes
+    playSfx('ui_tap');
+    expect(env.audioTracker.oscillators).toHaveLength(0);
+
+    // Restoring SFX volume allows velocity-mapped scrub_tick playback
+    setAudioMix({ sfxVolume: 0.8 });
+    playSfx('scrub_tick', { speed: 0.85 });
+    expect(env.audioTracker.bufferSources.length).toBeGreaterThanOrEqual(1);
+
+    // Malformed or out-of-range mix strings clamp safely
+    expect(parseAudioMix('not-json')).toEqual(DEFAULT_AUDIO_MIX);
+    expect(
+      parseAudioMix(
+        JSON.stringify({ musicVolume: 4.5, sfxVolume: -2, ambienceVolume: 0.5 }),
+      ),
+    ).toEqual({
+      musicVolume: 1,
+      sfxVolume: 0,
+      ambienceVolume: 0.5,
+    });
+
+    // Material family inference covers all 5 foley families
+    expect(inferMaterialAudioFamily('furniture', 'desk')).toBe('wood');
+    expect(inferMaterialAudioFamily('rug', 'rug')).toBe('fabric');
+    expect(inferMaterialAudioFamily('decor', 'mug')).toBe('ceramic');
+    expect(inferMaterialAudioFamily('lighting', 'lamp')).toBe('metal');
+    expect(inferMaterialAudioFamily('box', 'box')).toBe('paper');
   });
 });

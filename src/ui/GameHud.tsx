@@ -1,9 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { PAINT_SWATCHES, ROOM_LIST } from '../content';
 import type { LightingMood, ToolId } from '../core';
+import type { QualityTier } from '../platform';
 import { useGameStore } from '../store/useGameStore';
 import { DecorDrawer } from './DecorDrawer';
+import { HeroInspectBar } from './HeroInspectBar';
 import { getContextualToolTip } from './hudHelpers';
+import { PerfHudOverlay } from './PerfHudOverlay';
 import { ResetConfirmModal } from './ResetConfirmModal';
 import { RoomSwitcherModal } from './RoomSwitcherModal';
 import { SecretNoteModal } from './SecretNoteModal';
@@ -245,13 +248,18 @@ export function GameHud() {
   const canUndo = useGameStore((s) => s.session.undoStack.length > 0);
   const canRedo = useGameStore((s) => s.session.redoStack.length > 0);
   const selectedEntityId = useGameStore((s) => s.selectedEntityId);
+  const inspectedEntityId = useGameStore((s) => s.inspectedEntityId);
   const showCompletionBanner = useGameStore((s) => s.showCompletionBanner);
   const isChecklistOpen = useGameStore((s) => s.isChecklistOpen);
   const isSettingsOpen = useGameStore((s) => s.isSettingsOpen);
   const isShowcaseMode = useGameStore((s) => s.isShowcaseMode);
   const isDecorDrawerOpen = useGameStore((s) => s.isDecorDrawerOpen);
   const audioMuted = useGameStore((s) => s.audioMuted);
+  const audioMix = useGameStore((s) => s.audioMix);
   const hapticsEnabled = useGameStore((s) => s.hapticsEnabled);
+  const qualityTier = useGameStore((s) => s.qualityTier);
+  const reducedMotion = useGameStore((s) => s.reducedMotion);
+  const showPerfHud = useGameStore((s) => s.showPerfHud);
   const toolTipDismissed = useGameStore((s) => s.toolTipDismissed);
   const toast = useGameStore((s) => s.toast);
   const storageWarning = useGameStore((s) => s.storageWarning);
@@ -268,6 +276,8 @@ export function GameHud() {
   const rotateSelectedEntity = useGameStore((s) => s.rotateSelectedEntity);
   const stashSelectedEntity = useGameStore((s) => s.stashSelectedEntity);
   const selectEntity = useGameStore((s) => s.selectEntity);
+  const openInspectMode = useGameStore((s) => s.openInspectMode);
+  const closeInspectMode = useGameStore((s) => s.closeInspectMode);
   const openNote = useGameStore((s) => s.openNote);
   const dismissCompletionBanner = useGameStore(
     (s) => s.dismissCompletionBanner,
@@ -276,7 +286,11 @@ export function GameHud() {
   const setRoomSwitcherOpen = useGameStore((s) => s.setRoomSwitcherOpen);
   const setShowcaseMode = useGameStore((s) => s.setShowcaseMode);
   const toggleAudioMuted = useGameStore((s) => s.toggleAudioMuted);
+  const setAudioMixVolume = useGameStore((s) => s.setAudioMixVolume);
   const toggleHapticsEnabled = useGameStore((s) => s.toggleHapticsEnabled);
+  const setQualityTier = useGameStore((s) => s.setQualityTier);
+  const toggleReducedMotion = useGameStore((s) => s.toggleReducedMotion);
+  const togglePerfHud = useGameStore((s) => s.togglePerfHud);
   const recenterCamera = useGameStore((s) => s.recenterCamera);
   const capturePhotoSnapshot = useGameStore((s) => s.capturePhotoSnapshot);
   const dismissToolTip = useGameStore((s) => s.dismissToolTip);
@@ -285,20 +299,28 @@ export function GameHud() {
   const switchRoom = useGameStore((s) => s.switchRoom);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
 
-  // Close Checklist / Settings popovers cleanly on Escape key.
+  // Close Checklist / Settings popovers or Close-Up Inspect Mode cleanly on Escape key.
   useEffect(() => {
-    if (!isChecklistOpen && !isSettingsOpen) {
+    if (!isChecklistOpen && !isSettingsOpen && inspectedEntityId === null) {
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (inspectedEntityId !== null) closeInspectMode();
         if (isChecklistOpen) setChecklistOpen(false);
         if (isSettingsOpen) setSettingsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isChecklistOpen, isSettingsOpen, setChecklistOpen, setSettingsOpen]);
+  }, [
+    isChecklistOpen,
+    isSettingsOpen,
+    inspectedEntityId,
+    setChecklistOpen,
+    setSettingsOpen,
+    closeInspectMode,
+  ]);
 
   const selectedEntity =
     selectedEntityId !== null
@@ -306,6 +328,13 @@ export function GameHud() {
       : undefined;
   const selectedItem = selectedEntity
     ? catalog[selectedEntity.catalogItemId]
+    : undefined;
+  const inspectedEntity =
+    inspectedEntityId !== null
+      ? entities.find((e) => e.instanceId === inspectedEntityId)
+      : undefined;
+  const inspectedItem = inspectedEntity
+    ? catalog[inspectedEntity.catalogItemId]
     : undefined;
   const canStashSelected =
     selectedItem !== undefined &&
@@ -374,6 +403,10 @@ export function GameHud() {
       setIsSavingPhoto(false);
     }
   };
+
+  if (inspectedItem) {
+    return <HeroInspectBar item={inspectedItem} />;
+  }
 
   if (isShowcaseMode) {
     return (
@@ -458,6 +491,8 @@ export function GameHud() {
     !toolTipDismissed &&
     !toast &&
     !showCompletionBanner &&
+    !isSettingsOpen &&
+    !isChecklistOpen &&
     selectedItem === undefined &&
     activeTool !== 'paint_roller';
 
@@ -782,12 +817,12 @@ export function GameHud() {
             </button>
           </div>
 
-          {/* Floating Settings Popover (Sound, Haptics, Recenter Camera, Reset Room) */}
+          {/* Floating Settings Popover (Audio Mix, Quality Tier, Haptics, Reduced Motion, Perf HUD) */}
           {isSettingsOpen && (
             <div
               role="region"
               aria-label="Game settings"
-              className="pointer-events-auto absolute top-full right-0 z-30 mt-2 w-60 rounded-2xl border border-white/15 bg-stone-950/90 p-2.5 text-stone-100 shadow-2xl shadow-black/45 backdrop-blur-xl"
+              className="pointer-events-auto absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-13.5rem)] w-68 overflow-y-auto touch-pan-y rounded-2xl border border-white/15 bg-stone-950/92 p-2.5 text-stone-100 shadow-2xl shadow-black/45 backdrop-blur-xl"
             >
               <div className="mb-1 px-2 text-[11px] font-semibold tracking-wider uppercase text-amber-200">
                 Settings
@@ -799,7 +834,7 @@ export function GameHud() {
                   aria-pressed={!audioMuted}
                   className="flex min-h-12 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium text-stone-100 transition active:scale-[0.98] hover:bg-white/10"
                 >
-                  <span>Sound &amp; Ambience</span>
+                  <span>Master Audio</span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                       audioMuted
@@ -810,6 +845,88 @@ export function GameHud() {
                     {audioMuted ? 'Muted' : 'On'}
                   </span>
                 </button>
+
+                {/* Separate Music / SFX / Ambience Volume Sliders */}
+                <div
+                  className={`space-y-1.5 rounded-xl bg-white/5 px-2.5 py-2 ${
+                    audioMuted ? 'opacity-50' : ''
+                  }`}
+                >
+                  {(
+                    [
+                      ['musicVolume', 'Music'],
+                      ['sfxVolume', 'SFX'],
+                      ['ambienceVolume', 'Ambience'],
+                    ] as const
+                  ).map(([key, label]) => {
+                    const pct = Math.round(audioMix[key] * 100);
+                    return (
+                      <label
+                        key={key}
+                        className="flex items-center justify-between gap-2 text-[11px] text-stone-200"
+                      >
+                        <span className="w-16 shrink-0 font-medium">
+                          {label}
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={5}
+                          value={pct}
+                          aria-label={`${label} volume`}
+                          onChange={(e) =>
+                            setAudioMixVolume(
+                              key,
+                              Number(e.currentTarget.value) / 100,
+                            )
+                          }
+                          className="h-7 flex-1 cursor-pointer accent-amber-300"
+                        />
+                        <span className="w-8 shrink-0 text-right font-mono text-[10px] tabular-nums text-stone-300">
+                          {pct}%
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {/* Configurable Quality Tiers: Low / Med / High */}
+                <div className="mt-0.5 rounded-xl bg-white/5 p-1.5">
+                  <div className="mb-1 px-1 text-[10px] font-semibold tracking-wider uppercase text-stone-300">
+                    Graphics Quality
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="Graphics quality tier"
+                    className="grid grid-cols-3 gap-1"
+                  >
+                    {(
+                      [
+                        ['low', 'Low'],
+                        ['medium', 'Med'],
+                        ['high', 'High'],
+                      ] as readonly (readonly [QualityTier, string])[]
+                    ).map(([tier, label]) => {
+                      const active = qualityTier === tier;
+                      return (
+                        <button
+                          key={tier}
+                          type="button"
+                          onClick={() => setQualityTier(tier)}
+                          aria-pressed={active}
+                          className={`min-h-12 rounded-lg border text-xs font-semibold transition active:scale-95 ${
+                            active
+                              ? 'border-amber-300/60 bg-amber-400/25 text-amber-100'
+                              : 'border-white/10 bg-white/5 text-stone-200 hover:bg-white/10'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <button
                   type="button"
@@ -826,6 +943,42 @@ export function GameHud() {
                     }`}
                   >
                     {hapticsEnabled ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleReducedMotion}
+                  aria-pressed={reducedMotion}
+                  className="flex min-h-12 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium text-stone-100 transition active:scale-[0.98] hover:bg-white/10"
+                >
+                  <span>Reduced Motion</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      reducedMotion
+                        ? 'bg-amber-400/25 text-amber-100'
+                        : 'bg-white/10 text-stone-300'
+                    }`}
+                  >
+                    {reducedMotion ? 'On' : 'Off'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={togglePerfHud}
+                  aria-pressed={showPerfHud}
+                  className="flex min-h-12 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium text-stone-100 transition active:scale-[0.98] hover:bg-white/10"
+                >
+                  <span>Performance HUD</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      showPerfHud
+                        ? 'bg-emerald-400/20 text-emerald-200'
+                        : 'bg-white/10 text-stone-300'
+                    }`}
+                  >
+                    {showPerfHud ? 'On' : 'Off'}
                   </span>
                 </button>
 
@@ -856,6 +1009,11 @@ export function GameHud() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Optional live Performance Telemetry HUD pill */}
+        <div className="flex w-full justify-start">
+          <PerfHudOverlay />
         </div>
       </header>
 
@@ -1053,17 +1211,38 @@ export function GameHud() {
         )}
 
         {/* Selected Item Action Bar when Hand tool selects a movable item */}
-        {activeTool === 'hand' && selectedItem && (
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/15 bg-stone-950/75 px-3 py-1.5 text-stone-100 shadow-lg shadow-black/30 backdrop-blur-md">
-            <span className="text-xs font-semibold text-amber-100">
+        {activeTool === 'hand' && selectedEntity && selectedItem && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-white/15 bg-stone-950/78 px-2.5 py-1.5 text-stone-100 shadow-lg shadow-black/30 backdrop-blur-md">
+            <span className="px-1 text-xs font-semibold text-amber-100">
               {selectedItem.name}
             </span>
             <div className="h-5 w-px bg-white/15" aria-hidden="true" />
             <button
               type="button"
+              onClick={() => openInspectMode(selectedEntity.instanceId)}
+              aria-label={`Inspect ${selectedItem.name} up close`}
+              className="flex min-h-12 items-center gap-1 rounded-xl border border-amber-300/35 bg-amber-400/15 px-2.5 text-xs font-medium text-amber-100 transition active:scale-95 hover:bg-amber-400/25"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              Inspect
+            </button>
+            <button
+              type="button"
               onClick={() => rotateSelectedEntity('cw')}
               disabled={!selectedItem.rotatable}
-              className="flex min-h-12 items-center gap-1.5 rounded-xl border border-white/10 bg-white/10 px-3 text-xs font-medium text-stone-100 transition active:scale-95 enabled:hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex min-h-12 items-center gap-1 rounded-xl border border-white/10 bg-white/10 px-2.5 text-xs font-medium text-stone-100 transition active:scale-95 enabled:hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -1084,14 +1263,14 @@ export function GameHud() {
               type="button"
               onClick={stashSelectedEntity}
               disabled={!canStashSelected}
-              className="flex min-h-12 items-center gap-1.5 rounded-xl border border-white/10 bg-white/10 px-3 text-xs font-medium text-stone-100 transition active:scale-95 enabled:hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex min-h-12 items-center gap-1 rounded-xl border border-white/10 bg-white/10 px-2.5 text-xs font-medium text-stone-100 transition active:scale-95 enabled:hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
             >
               Stash
             </button>
             <button
               type="button"
               onClick={() => selectEntity(null)}
-              className="min-h-12 rounded-xl border border-amber-300/45 bg-amber-400/20 px-3.5 text-xs font-semibold text-amber-100 transition active:scale-95 hover:bg-amber-400/30"
+              className="min-h-12 rounded-xl border border-amber-300/45 bg-amber-400/20 px-3 text-xs font-semibold text-amber-100 transition active:scale-95 hover:bg-amber-400/30"
             >
               Done
             </button>

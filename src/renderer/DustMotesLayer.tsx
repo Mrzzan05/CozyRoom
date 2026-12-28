@@ -12,6 +12,9 @@ interface DustMotesLayerProps {
   readonly room: RoomDefinition;
   readonly catalog: Readonly<Record<string, CatalogItem>>;
   readonly mood: LightingMood;
+  readonly moteCount?: number;
+  readonly raindropCount?: number;
+  readonly reducedMotion?: boolean;
 }
 
 interface MoteSeed {
@@ -45,10 +48,28 @@ function hash1d(i: number, salt: number): number {
  * Ambient cozy floating dust motes during `morning` & `golden_hour`, plus subtle
  * animated raindrop streaks outside the recessed North window during `rainy_night`.
  */
-export const DustMotesLayer = memo(function DustMotesLayer({ room, catalog, mood }: DustMotesLayerProps) {
+export const DustMotesLayer = memo(function DustMotesLayer({
+  room,
+  catalog,
+  mood,
+  moteCount = MOTE_COUNT,
+  raindropCount = RAINDROP_COUNT,
+  reducedMotion = false,
+}: DustMotesLayerProps) {
   const visibleWalls = useWallVisibility();
   const moteMeshRef = useRef<THREE.InstancedMesh>(null);
   const rainMeshRef = useRef<THREE.InstancedMesh>(null);
+  const activeMoteCount = Math.max(
+    0,
+    Math.min(MOTE_COUNT, reducedMotion ? Math.round(moteCount * 0.5) : moteCount),
+  );
+  const activeRainCount = Math.max(
+    0,
+    Math.min(
+      RAINDROP_COUNT,
+      reducedMotion ? Math.round(raindropCount * 0.55) : raindropCount,
+    ),
+  );
 
   const roomWidth = room.gridWidth * room.cellSizeMeters;
   const roomDepth = room.gridDepth * room.cellSizeMeters;
@@ -112,11 +133,12 @@ export const DustMotesLayer = memo(function DustMotesLayer({ room, catalog, mood
   }, [showMotes]);
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+    const t = clock.elapsedTime * (reducedMotion ? 0.35 : 1.0);
 
     if (showMotes && moteMeshRef.current) {
       const mesh = moteMeshRef.current;
-      for (let i = 0; i < motes.length; i++) {
+      mesh.count = activeMoteCount;
+      for (let i = 0; i < activeMoteCount; i++) {
         const m = motes[i];
         if (!m) {
           continue;
@@ -139,12 +161,13 @@ export const DustMotesLayer = memo(function DustMotesLayer({ room, catalog, mood
 
     if (showRain && rainMeshRef.current && northWindow) {
       const mesh = rainMeshRef.current;
+      mesh.count = activeRainCount;
       const winLeft = northWindow.minAlong + 0.06;
       const winSpan = Math.max(0.1, northWindow.width - 0.12);
       const winBottom = northWindow.minY + 0.06;
       const winHeight = Math.max(0.1, northWindow.height - 0.12);
 
-      for (let i = 0; i < raindrops.length; i++) {
+      for (let i = 0; i < activeRainCount; i++) {
         const drop = raindrops[i];
         if (!drop) {
           continue;
