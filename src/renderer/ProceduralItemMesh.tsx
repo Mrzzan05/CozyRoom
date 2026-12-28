@@ -17,7 +17,7 @@ export interface MergedBucketMesh {
   readonly castShadow: boolean;
 }
 
-function LampWarmHalo({
+export function LampWarmHalo({
   position,
   opacity,
   scale,

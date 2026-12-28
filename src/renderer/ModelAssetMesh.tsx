@@ -2,15 +2,18 @@ import {
   Component,
   memo,
   Suspense,
+  useEffect,
   useMemo,
+  useRef,
   type ErrorInfo,
   type ReactNode,
 } from 'react';
 import { useGLTF } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { clone as cloneSkeletonScene } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { CatalogItem, LightingMood, MountType } from '../core';
-import { ProceduralItemMesh } from './ProceduralItemMesh';
+import { LampWarmHalo, ProceduralItemMesh } from './ProceduralItemMesh';
 
 const NO_RAYCAST = () => false;
 
@@ -153,11 +156,26 @@ class ModelErrorBoundary extends Component<
   }
 }
 
+/**
+ * Computes the target emissiveIntensity multiplier for lighting GLB models
+ * across the three Cozy Room lighting moods.
+ */
+export function getLightingModelEmissiveIntensity(mood: LightingMood): number {
+  if (mood === 'rainy_night') {
+    return 2.55;
+  }
+  if (mood === 'golden_hour') {
+    return 1.35;
+  }
+  return 0.24;
+}
+
 function LoadedGltfModel({
   modelUrl,
   item,
   mountType,
   cellSizeMeters,
+  mood,
   isGhost = false,
   ghostMaterial,
 }: {
@@ -165,16 +183,28 @@ function LoadedGltfModel({
   readonly item: CatalogItem;
   readonly mountType: MountType;
   readonly cellSizeMeters: number;
+  readonly mood: LightingMood;
   readonly isGhost?: boolean;
   readonly ghostMaterial?: THREE.Material;
 }) {
   const resolvedUrl = resolveAssetUrl(modelUrl);
   // Second argument `true` enables offline Draco decoding via `public/draco/`.
   const gltf = useGLTF(resolvedUrl, true);
+  const latestMoodRef = useRef<LightingMood>(mood);
+  latestMoodRef.current = mood;
 
   const normalized = useMemo(() => {
     const cloned = cloneSkeletonScene(gltf.scene);
     const shouldCastShadow = !isGhost && item.category !== 'rug';
+    const shouldModulateEmissive = !isGhost && item.category === 'lighting';
+    const initialEmissiveIntensity = getLightingModelEmissiveIntensity(
+      latestMoodRef.current,
+    );
+    const clonedEmissiveMaterials: THREE.MeshStandardMaterial[] = [];
+    const clonedMaterialMap = new Map<
+      THREE.Material,
+      THREE.MeshStandardMaterial
+    >();
 
     cloned.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
@@ -185,6 +215,34 @@ function LoadedGltfModel({
             obj.material = ghostMaterial;
           }
           obj.raycast = NO_RAYCAST;
+        } else if (shouldModulateEmissive) {
+          const cloneIfEmissive = (mat: THREE.Material): THREE.Material => {
+            if (!(mat instanceof THREE.MeshStandardMaterial)) {
+              return mat;
+            }
+            const hasEmission =
+              mat.emissiveMap !== null ||
+              mat.emissive.r > 0 ||
+              mat.emissive.g > 0 ||
+              mat.emissive.b > 0;
+            if (!hasEmission) {
+              return mat;
+            }
+            let copy = clonedMaterialMap.get(mat);
+            if (!copy) {
+              copy = mat.clone();
+              copy.emissiveIntensity = initialEmissiveIntensity;
+              clonedMaterialMap.set(mat, copy);
+              clonedEmissiveMaterials.push(copy);
+            }
+            return copy;
+          };
+
+          if (Array.isArray(obj.material)) {
+            obj.material = obj.material.map(cloneIfEmissive);
+          } else if (obj.material) {
+            obj.material = cloneIfEmissive(obj.material);
+          }
         }
       }
     });
@@ -200,6 +258,7 @@ function LoadedGltfModel({
       object: cloned,
       scale: transform.scale,
       position: transform.position,
+      emissiveMaterials: clonedEmissiveMaterials,
     };
   }, [
     gltf.scene,
@@ -210,16 +269,66 @@ function LoadedGltfModel({
     ghostMaterial,
   ]);
 
+  // Explicitly dispose cloned emissive materials on unmount or re-clone (zero GPU leaks).
+  useEffect(() => {
+    return () => {
+      for (const mat of normalized.emissiveMaterials) {
+        mat.dispose();
+      }
+    };
+  }, [normalized.emissiveMaterials]);
+
+  useFrame((_, rawDelta) => {
+    const mats = normalized.emissiveMaterials;
+    if (mats.length === 0) {
+      return;
+    }
+    const target = getLightingModelEmissiveIntensity(mood);
+    const step = 1 - Math.exp(-Math.min(rawDelta, 0.05) * 5.0);
+    for (let i = 0; i < mats.length; i++) {
+      const mat = mats[i];
+      if (!mat) {
+        continue;
+      }
+      const diff = target - mat.emissiveIntensity;
+      if (Math.abs(diff) > 0.002) {
+        mat.emissiveIntensity += diff * step;
+      }
+    }
+  });
+
+  const isNight = mood === 'rainy_night';
+  const isGolden = mood === 'golden_hour';
+  const h = item.footprint.heightMeters;
+
   return (
-    <group
-      position={[
-        normalized.position[0],
-        normalized.position[1],
-        normalized.position[2],
-      ]}
-      scale={[normalized.scale, normalized.scale, normalized.scale]}
-    >
-      <primitive object={normalized.object} />
+    <group>
+      <group
+        position={[
+          normalized.position[0],
+          normalized.position[1],
+          normalized.position[2],
+        ]}
+        scale={[normalized.scale, normalized.scale, normalized.scale]}
+      >
+        <primitive object={normalized.object} />
+      </group>
+
+      {!isGhost && item.visual.shape === 'lamp' && (
+        <LampWarmHalo
+          position={[0, h * 0.63, 0.068]}
+          opacity={isNight ? 0.54 : isGolden ? 0.34 : 0.04}
+          scale={isNight ? 0.48 : isGolden ? 0.36 : 0.24}
+        />
+      )}
+
+      {!isGhost && item.visual.shape === 'floor_lamp' && (
+        <LampWarmHalo
+          position={[0, h - 0.22, 0]}
+          opacity={isNight ? 0.84 : isGolden ? 0.46 : 0.05}
+          scale={isNight ? 0.94 : isGolden ? 0.64 : 0.34}
+        />
+      )}
     </group>
   );
 }
@@ -227,8 +336,8 @@ function LoadedGltfModel({
 /**
  * Loads an offline Draco-compressed `.glb` defined on `item.visual.modelUrl`,
  * auto-normalizes its scale and pivot to the catalog footprint (handling empty/nested
- * scenes, rug shadows, and async ghost overrides), and seamlessly falls back to
- * `<ProceduralItemMesh />` while loading or if missing/invalid.
+ * scenes, rug shadows, mood-reactive emissive lighting, and async ghost overrides), and
+ * seamlessly falls back to `<ProceduralItemMesh />` while loading or if missing/invalid.
  */
 export const ModelAssetMesh = memo(function ModelAssetMesh({
   item,
@@ -261,6 +370,7 @@ export const ModelAssetMesh = memo(function ModelAssetMesh({
           item={item}
           mountType={mountType}
           cellSizeMeters={cellSizeMeters}
+          mood={mood}
           isGhost={isGhost}
           ghostMaterial={ghostMaterial}
         />

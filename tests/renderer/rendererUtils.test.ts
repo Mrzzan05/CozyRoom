@@ -6,6 +6,7 @@ import { BASE_CATALOG, BASE_CATALOG_ITEMS, ROOM_01_ATTIC_NOOK } from '../../src/
 import { RoomDefinitionSchema, type SurfaceId } from '../../src/core';
 import {
   computeNormalizedModelTransform,
+  getLightingModelEmissiveIntensity,
   resolveAssetUrl,
 } from '../../src/renderer/ModelAssetMesh';
 import {
@@ -228,5 +229,14 @@ describe('Renderer utilities (surfaceCoords, windowLayout, geometryBatch, ModelA
     // Developer documentation lives in docs/MODELS.md, never shipped inside dist/ or APK.
     expect(existsSync(resolve(process.cwd(), 'public/models/README.md'))).toBe(false);
     expect(existsSync(resolve(process.cwd(), 'docs/MODELS.md'))).toBe(true);
+  });
+
+  it('scales lighting GLB emissive intensity monotonically from morning -> golden_hour -> rainy_night', () => {
+    const morning = getLightingModelEmissiveIntensity('morning');
+    const golden = getLightingModelEmissiveIntensity('golden_hour');
+    const night = getLightingModelEmissiveIntensity('rainy_night');
+    expect(morning).toBeGreaterThan(0);
+    expect(golden).toBeGreaterThan(morning);
+    expect(night).toBeGreaterThan(golden);
   });
 });

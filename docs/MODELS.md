@@ -10,13 +10,13 @@ Match the catalog item's `id` in `src/content/catalog/baseCatalog.ts`:
 
 ```text
 public/models/
-  armchair_mustard.glb      # Active (Draco glTF 2.0)
+  armchair_mustard.glb      # Active (Phase 2 G2 — Draco glTF 2.0 + WebP)
+  desk_oak.glb              # Active (Phase 2 G1 — Draco glTF 2.0 + WebP)
+  lamp_desk_warm.glb        # Active (Phase 2 G3 — Draco glTF 2.0 + WebP + Emissive)
   teapot_ceramic_set.glb    # Active (Draco glTF 2.0)
   vinyl_player_retro.glb    # Active (Draco glTF 2.0)
-  desk_oak.glb              # Planned
-  bookshelf_tall.glb        # Planned
-  lamp_desk_warm.glb        # Planned
-  plant_monstera.glb        # Planned
+  plant_monstera.glb        # Planned (Phase 2 G4)
+  bookshelf_tall.glb        # Planned (Phase 4)
 ```
 
 ## 2. Mobile Android Budgets (`docs/ARCHITECTURE.md` & `AGENTS.md`)

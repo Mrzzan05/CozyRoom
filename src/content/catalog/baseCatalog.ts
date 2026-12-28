@@ -238,6 +238,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'lamp',
       primaryColor: '#D4AF37',
       accentColor: '#FFF3D1',
+      modelUrl: './models/lamp_desk_warm.glb',
     },
   },
   {
