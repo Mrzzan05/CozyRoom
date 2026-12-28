@@ -141,17 +141,45 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository for release notes
+        uses: actions/checkout@v4
+
       - name: Download built APK artifact
         uses: actions/download-artifact@v4
         with:
           name: ${{ needs.android-apk.outputs.apk_filename }}
           path: dist-apk
 
+      - name: Extract curated release notes from CHANGELOG.md
+        id: notes
+        shell: bash
+        env:
+          VERSION_LABEL: ${{ needs.android-apk.outputs.version_label }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = process.env.VERSION_LABEL.replace(/^v/, "");
+            const md = fs.existsSync("CHANGELOG.md") ? fs.readFileSync("CHANGELOG.md", "utf8") : "";
+            const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const re = new RegExp(`^## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, "m");
+            const m = md.match(re);
+            if (m && m[1].trim()) {
+              fs.writeFileSync("release-notes.md", m[1].trim() + "\n");
+              console.log("Extracted release notes for", tag);
+            }
+          '
+          if [ -f release-notes.md ]; then
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_notes=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.android-apk.outputs.version_label }}
           name: Cozy Room ${{ needs.android-apk.outputs.version_label }}
+          body_path: ${{ steps.notes.outputs.has_notes == 'true' && 'release-notes.md' || '' }}
           generate_release_notes: true
           prerelease: true
           files: dist-apk/*.apk
