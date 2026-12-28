@@ -12,7 +12,7 @@ An **offline-first 3D diorama room-cleaning and renovation game** built for **An
 
 - **Offline-First Android Shell**: Runs 100% offline inside Capacitor 9 WebView with bundled WASM Draco decoders, native `@capacitor/preferences` persistence, `@capacitor/haptics`, and `@capacitor/filesystem` + `@capacitor/share` photo export.
 - **Deterministic Pure-Core Engine (`src/core/`)**: Zero React, Three.js, DOM, or browser globals inside simulation code; versioned `v3` Zod save schema with lossless `rle_u8` surface mask persistence and room-version entity merge.
-- **Stylized-Realism Hero Assets (Phase 2 · G1–G5 Complete)**: All five benchmark Hero assets sculpted in Blender 5.3, Cycles OptiX 2×-supersampled PBR/AO baked, Draco + WebP compressed strictly under `100 KB` and `<= 2` draw-call primitives each.
+- **Stylized-Realism Golden Slice (Phase 2 Complete)**: All five Hero Blender 5.3 assets (`G1`–`G5`, Draco + WebP `< 100 KB`, `<= 2` primitives), 3-mood Cycles-baked shell lightmaps (`<= 3` live analytic lights), realistic architectural distress, floor+tabletop contact shadows, beveled walnut dollhouse plinth, 32 verified CC0 audio samples with a 3-channel Music/SFX/Ambience mixer, tactile wet-trail mop feel, configurable `Low/Medium/High` Quality Tiers with idle render throttling, toggleable live Perf HUD, and in-canvas 360° Hero Close-Up Inspect Mode.
 - **Mobile-First Touch Controls**: Designed for `360×800` portrait and landscape touchscreens with `>= 48×48px` CSS touch targets, safe-area padding, and dedicated touch arbitration so 2-finger pinch/orbit never fights 1-finger scrubbing/painting.
 
 ### Phase 2 Golden Slice — Hero Assets (`G1`–`G5`)
@@ -69,7 +69,7 @@ Run before committing any change:
 ```bash
 npm run check:layers   # Verifies strict layer boundaries (0 violations)
 npm run typecheck      # Strict tsc --noEmit across app + pure core
-npm test               # Runs Vitest suite (18 files, 131 tests)
+npm test               # Runs Vitest suite (19 files, 139 tests)
 npm run build          # Builds production web bundle (Vite 8)
 ```
 
@@ -102,7 +102,7 @@ Tagged releases (`v*`) automatically run all quality gates, build the Android De
 - [x] **Phase 0**: Core save/mask/placement stability fixes, native Android photo export, `360×800` touch accessibility (`>= 48px`)
 - [x] **Phase 1**: Art Direction Bible, 4 visual moodboards, tiered asset registry, GitHub Actions CI & APK pipeline
 - [x] **Phase 2 (Part 1)**: All 5 Golden Slice Hero Blender assets (`G1`–`G5`) sculpted, baked, integrated, and verified
-- [ ] **Phase 2 (Part 2)**: 3-mood baked shell lighting (`<= 3` live lights), realistic distress overlays, upgraded mop feel & licensed audio, Quality Tiers (`Low/Medium/High`), live Perf HUD, and Close-Up Inspect Mode
+- [x] **Phase 2 (Part 2)**: 3-mood Cycles-baked shell lightmaps (`<= 3` live lights), realistic architectural distress, wet-trail mop feel & CC0 3-channel audio mixer, Quality Tiers (`Low/Medium/High`) + idle throttling, live Perf HUD, and 360° Close-Up Hero Inspect Mode
 - [ ] **Phase 3**: "Renovation Notebook" UI/UX redesign (bilingual EN + FA/RTL, real `.glb` catalog thumbnails)
 - [ ] **Phase 4**: Complete Room 01 (*Cozy Attic Nook*) discovery loop & Room 02 (*Botanical Sunroom Studio*) conservatory overhaul
 - [ ] **Phase 5–6**: Real-Room Capture pipeline & scalable room packs

@@ -2,6 +2,24 @@
 
 All notable user-facing changes to **Cozy Room** are documented in this file.
 
+## [0.2.0-phase2-golden-slice] - 2026-12-28 (Phase 2 Golden Slice Complete)
+
+### Added
+- **3-Mood Cycles-Baked Shell Lightmaps & Architectural AO**: Baked compact `512×512` WebP irradiance atlases (`15.6 KB` total) for Room 01 across Morning, Golden Hour, and Rainy Night (plus deterministic architectural fallback for Room 02 & future rooms), composited seamlessly via `uv1` with dynamic player wall paint so fresh paint inherits corner occlusion, eaves shadows, warm floor bounce, and cozy fairy-light glow.
+- **32 Verified CC0 Recorded Foley Samples & 3-Channel Audio Mixer**: Bundled `379 KB` of verified CC0 1.0 multi-variant `.ogg` samples (wood, fabric, ceramic, metal, paper, wood creak, cloth scrub, UI feedback, and rain drops) with independent **Music**, **SFX**, and **Ambience** volume sliders, progress-reactive layered cozy ambient chords, material-aware placement foley, and background pause.
+- **Upgraded Tactile Mop Feel (`mop_sponge`)**: Smooth directional rotation aligned to drag heading, velocity-proportional tilt & contact squash, single-draw-call glistening wet floor trail fading softly over `2.6s`, floating soap suds particles, fine paint-roller splatter, and velocity-mapped scrubbing audio pitch.
+- **Configurable Quality Tiers (`Low / Med / High`) & Adaptive Idle Render Throttling**: Per-tier DPR, shadow map resolution (`512px` / `1024px`), particle/mote density, wet-trail pool size, Reduced Motion support, and automatic demand-driven idle throttling (`15–24 FPS` static, `0%` GPU work when backgrounded).
+- **Optional Live Performance HUD**: Toggleable telemetry overlay in Settings displaying real-time FPS, frame time (`ms`), draw calls (`DC`), visible triangles, DPR, active quality tier, and `IDLE` throttling indicator for real Android device benchmarking.
+- **In-Canvas 360° Hero Close-Up Inspect Mode**: Tap **Inspect** on any selected item to smoothly fly in and rotate `360°` / pinch-zoom with optional Auto-Spin, quick 3-mood lighting toggle, story craft notes, and full Android Back support (zero extra WebGL contexts).
+
+### Changed
+- **Strict `<= 3` Live Analytic Lights**: Cut `LightingRig` from `7` live lights down to `3` (`1 HemisphereLight + 1 shadow-casting DirectionalLight + 1 pooled practical PointLight`) paired with Cycles baked lightmaps and static studio IBL.
+- **Realistic Architectural Surface Distress**: Replaced cloudy fBm noise wall stains with jagged flaky peeling lime plaster, hairline settling cracks, eaves & under-window moisture tide-marks, capillary dried spill rings, wispy corner dust, and muddy boot prints.
+- **Grounded Contact Shadows, Beveled Dollhouse Plinth & `360×800` Framing**: Extended single-draw-call contact shadows to cover both floor furniture and `surface_top` tabletop props (`vinyl_player_retro`, `lamp_desk_warm`, mugs), upgraded the cutaway base to a 3-tier beveled walnut dollhouse plinth with soft radial shadow, eliminated the sourceless attic skylight wall streak, and tuned `360×800` portrait framing.
+
+### Verified
+- `npm run check:layers` (70 files, 0 violations), `npm run typecheck` (0 errors), `npm test` (19 files, 139 tests), `npm run build`, `npm run android:sync` (all 5 Capacitor plugins, 6 GLBs, 4 lightmaps, 32 CC0 OGGs synced), and live `360×800` portrait browser QA across all 3 moods, Settings, Perf HUD (`69–71` draw calls, `121k` tris, active vs `18 FPS IDLE`), Mop scrubbing, Wall painting, and Hero Inspect Mode (`0` console/network errors).
+
 ## [0.2.0-phase2-heroes] - 2026-12-28 (Phase 2 Golden Slice — All 5 Hero Blender Assets)
 
 ### Added
