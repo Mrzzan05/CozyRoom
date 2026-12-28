@@ -191,6 +191,21 @@ export function computeFoliageBreezeSwayZ(
   return 0.009 * Math.cos(t * 0.67 + 0.4) + 0.004 * Math.sin(t * 1.23 + 2.1);
 }
 
+/**
+ * Stylized ~33-1/3 RPM clockwise angular speed for turntable platter spin bones
+ * (`PlatterSpin`) inside vinyl player GLB models.
+ */
+export const VINYL_PLATTER_SPIN_RAD_PER_SEC = 1.4;
+
+export function stepVinylPlatterRotationY(
+  currentRad: number,
+  rawDelta: number,
+): number {
+  const dt = Math.min(Math.max(rawDelta, 0), 0.05);
+  const next = currentRad - dt * VINYL_PLATTER_SPIN_RAD_PER_SEC;
+  return next <= -Math.PI * 2 ? next + Math.PI * 2 : next;
+}
+
 function LoadedGltfModel({
   modelUrl,
   item,
@@ -219,17 +234,17 @@ function LoadedGltfModel({
     const shouldCastShadow = !isGhost && item.category !== 'rug';
     const shouldModulateEmissive = !isGhost && item.category === 'lighting';
     const shouldDetectFoliageSway = !isGhost && item.category === 'plant';
+    const shouldDetectVinylSpin = !isGhost && item.visual.shape === 'vinyl_player';
     const initialEmissiveIntensity = getLightingModelEmissiveIntensity(
       latestMoodRef.current,
     );
     const clonedEmissiveMaterials: THREE.MeshStandardMaterial[] = [];
-    const clonedMaterialMap = new Map<
-      THREE.Material,
-      THREE.MeshStandardMaterial
-    >();
+    const clonedDisposableMaterials: THREE.Material[] = [];
+    const clonedMaterialMap = new Map<THREE.Material, THREE.Material>();
     let foliageSwayNode: THREE.Object3D | null = null;
     let foliageBaseRotX = 0;
     let foliageBaseRotZ = 0;
+    let vinylSpinNode: THREE.Object3D | null = null;
 
     cloned.traverse((obj) => {
       if (
@@ -241,43 +256,73 @@ function LoadedGltfModel({
         foliageBaseRotX = obj.rotation.x;
         foliageBaseRotZ = obj.rotation.z;
       }
+      if (
+        shouldDetectVinylSpin &&
+        vinylSpinNode === null &&
+        obj.name === 'PlatterSpin'
+      ) {
+        vinylSpinNode = obj;
+      }
+      if (obj instanceof THREE.SkinnedMesh) {
+        obj.frustumCulled = false;
+      }
       if (obj instanceof THREE.Mesh) {
-        obj.castShadow = shouldCastShadow;
-        obj.receiveShadow = !isGhost;
         if (isGhost) {
+          obj.castShadow = false;
+          obj.receiveShadow = false;
           if (ghostMaterial) {
             obj.material = ghostMaterial;
           }
           obj.raycast = NO_RAYCAST;
-        } else if (shouldModulateEmissive) {
-          const cloneIfEmissive = (mat: THREE.Material): THREE.Material => {
-            if (!(mat instanceof THREE.MeshStandardMaterial)) {
-              return mat;
-            }
-            const hasEmission =
-              mat.emissiveMap !== null ||
+          return;
+        }
+
+        let meshHasTransparentMat = false;
+        const prepareMaterial = (mat: THREE.Material): THREE.Material => {
+          const isTransparent = mat.transparent;
+          if (isTransparent) {
+            meshHasTransparentMat = true;
+          }
+          const needsEmissiveClone =
+            shouldModulateEmissive &&
+            mat instanceof THREE.MeshStandardMaterial &&
+            (mat.emissiveMap !== null ||
               mat.emissive.r > 0 ||
               mat.emissive.g > 0 ||
-              mat.emissive.b > 0;
-            if (!hasEmission) {
-              return mat;
+              mat.emissive.b > 0);
+
+          if (!needsEmissiveClone && !isTransparent) {
+            return mat;
+          }
+
+          let copy = clonedMaterialMap.get(mat);
+          if (!copy) {
+            copy = mat.clone();
+            clonedMaterialMap.set(mat, copy);
+            clonedDisposableMaterials.push(copy);
+            if (isTransparent) {
+              copy.depthWrite = false;
             }
-            let copy = clonedMaterialMap.get(mat);
-            if (!copy) {
-              copy = mat.clone();
+            if (
+              needsEmissiveClone &&
+              copy instanceof THREE.MeshStandardMaterial
+            ) {
               copy.emissiveIntensity = initialEmissiveIntensity;
-              clonedMaterialMap.set(mat, copy);
               clonedEmissiveMaterials.push(copy);
             }
-            return copy;
-          };
-
-          if (Array.isArray(obj.material)) {
-            obj.material = obj.material.map(cloneIfEmissive);
-          } else if (obj.material) {
-            obj.material = cloneIfEmissive(obj.material);
           }
+          return copy;
+        };
+
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map(prepareMaterial);
+        } else if (obj.material) {
+          obj.material = prepareMaterial(obj.material);
         }
+
+        // Translucent acrylic/glass covers never cast opaque black shadows onto surfaces beneath them.
+        obj.castShadow = shouldCastShadow && !meshHasTransparentMat;
+        obj.receiveShadow = !meshHasTransparentMat;
       }
     });
 
@@ -293,9 +338,11 @@ function LoadedGltfModel({
       scale: transform.scale,
       position: transform.position,
       emissiveMaterials: clonedEmissiveMaterials,
+      disposableMaterials: clonedDisposableMaterials,
       foliageSwayNode: foliageSwayNode as THREE.Object3D | null,
       foliageBaseRotX,
       foliageBaseRotZ,
+      vinylSpinNode: vinylSpinNode as THREE.Object3D | null,
     };
   }, [
     gltf.scene,
@@ -306,14 +353,14 @@ function LoadedGltfModel({
     ghostMaterial,
   ]);
 
-  // Explicitly dispose cloned emissive materials on unmount or re-clone (zero GPU leaks).
+  // Explicitly dispose cloned per-instance materials on unmount or re-clone (zero GPU leaks).
   useEffect(() => {
     return () => {
-      for (const mat of normalized.emissiveMaterials) {
+      for (const mat of normalized.disposableMaterials) {
         mat.dispose();
       }
     };
-  }, [normalized.emissiveMaterials]);
+  }, [normalized.disposableMaterials]);
 
   useFrame((state, rawDelta) => {
     const mats = normalized.emissiveMaterials;
@@ -339,6 +386,14 @@ function LoadedGltfModel({
         normalized.foliageBaseRotX + computeFoliageBreezeSwayX(elapsed);
       swayNode.rotation.z =
         normalized.foliageBaseRotZ + computeFoliageBreezeSwayZ(elapsed);
+    }
+
+    const spinNode = normalized.vinylSpinNode;
+    if (spinNode) {
+      spinNode.rotation.y = stepVinylPlatterRotationY(
+        spinNode.rotation.y,
+        rawDelta,
+      );
     }
   });
 

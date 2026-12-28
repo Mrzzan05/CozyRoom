@@ -10,6 +10,8 @@ import {
   computeNormalizedModelTransform,
   getLightingModelEmissiveIntensity,
   resolveAssetUrl,
+  stepVinylPlatterRotationY,
+  VINYL_PLATTER_SPIN_RAD_PER_SEC,
 } from '../../src/renderer/ModelAssetMesh';
 import {
   createRoundedBox,
@@ -258,5 +260,17 @@ describe('Renderer utilities (surfaceCoords, windowLayout, geometryBatch, ModelA
     expect(maxAbsX).toBeLessThan(0.025);
     expect(maxAbsZ).toBeGreaterThan(0.006);
     expect(maxAbsZ).toBeLessThan(0.025);
+  });
+
+  it('steps turntable platter rotation clockwise with clamped frame delta and wrap-around', () => {
+    const step1 = stepVinylPlatterRotationY(0, 0.02);
+    expect(step1).toBeCloseTo(-0.02 * VINYL_PLATTER_SPIN_RAD_PER_SEC, 6);
+    // Clamps large tab-resume deltas to 50ms
+    const clamped = stepVinylPlatterRotationY(0, 2.5);
+    expect(clamped).toBeCloseTo(-0.05 * VINYL_PLATTER_SPIN_RAD_PER_SEC, 6);
+    // Wraps cleanly past -2*PI so float precision stays crisp during long sessions
+    const wrapped = stepVinylPlatterRotationY(-Math.PI * 2 + 0.01, 0.05);
+    expect(wrapped).toBeGreaterThan(-Math.PI * 2);
+    expect(wrapped).toBeLessThan(0);
   });
 });
