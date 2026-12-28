@@ -164,6 +164,8 @@ const ClampedDioramaControls = memo(function ClampedDioramaControls({
   catalog,
   entities,
   cameraResetNonce,
+  celebrationSweepNonce,
+  reducedMotion,
   inspectedEntityId,
   inspectAutoSpin,
   onControlsActivity,
@@ -173,12 +175,14 @@ const ClampedDioramaControls = memo(function ClampedDioramaControls({
   readonly catalog: Readonly<Record<string, CatalogItem>>;
   readonly entities: readonly RoomEntitySpawn[];
   readonly cameraResetNonce: number;
+  readonly celebrationSweepNonce: number;
+  readonly reducedMotion: boolean;
   readonly inspectedEntityId: string | null;
   readonly inspectAutoSpin: boolean;
   readonly onControlsActivity: () => void;
 }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const { camera, size } = useThree();
+  const { camera, size, invalidate } = useThree();
 
   const roomWidth = room.gridWidth * room.cellSizeMeters;
   const roomDepth = room.gridDepth * room.cellSizeMeters;
@@ -248,6 +252,8 @@ const ClampedDioramaControls = memo(function ClampedDioramaControls({
   const prevDefaultDistanceRef = useRef<number | null>(null);
   const initializedRoomRef = useRef<string | null>(null);
   const handledResetNonceRef = useRef<number>(cameraResetNonce);
+  const handledSweepNonceRef = useRef<number>(celebrationSweepNonce);
+  const sweepRemainingSecRef = useRef<number>(0);
 
   // Smooth fly-in / fly-out camera transition state for Hero Close-Up Inspect Mode
   const savedCameraBeforeInspectRef = useRef<{
@@ -412,46 +418,104 @@ const ClampedDioramaControls = memo(function ClampedDioramaControls({
       controls.update();
     }
     prevDefaultDistanceRef.current = framing.defaultDistance;
+    // WebGL clears the drawing buffer on canvas resize; wake + invalidate immediately so
+    // Portrait <-> Landscape flips or split-screen resizes never flash a blank frame in IDLE mode.
+    onControlsActivity();
+    invalidate();
   }, [
     camera,
     framing,
+    size.width,
+    size.height,
     roomId,
     roomWidth,
     roomDepth,
     wallHeight,
     inspectedEntityId,
+    onControlsActivity,
+    invalidate,
   ]);
 
-  // Smooth zero-allocation camera transition stepper (yields immediately if player grabs the camera).
+  // Gentle celebratory camera showcase glide when a room hits 100% (disabled under reducedMotion).
+  useEffect(() => {
+    if (celebrationSweepNonce === handledSweepNonceRef.current) {
+      return;
+    }
+    handledSweepNonceRef.current = celebrationSweepNonce;
+    if (reducedMotion || inspectedEntityId !== null) {
+      return;
+    }
+    const f = framingRef.current;
+    activeTransitionRef.current = {
+      targetPos: new THREE.Vector3(
+        f.defaultPosition[0],
+        f.defaultPosition[1],
+        f.defaultPosition[2],
+      ),
+      targetLookAt: new THREE.Vector3(
+        f.defaultTarget[0],
+        f.defaultTarget[1],
+        f.defaultTarget[2],
+      ),
+    };
+    sweepRemainingSecRef.current = 2.6;
+    onControlsActivity();
+  }, [
+    celebrationSweepNonce,
+    reducedMotion,
+    inspectedEntityId,
+    onControlsActivity,
+  ]);
+
+  // Smooth zero-allocation camera transition & celebration sweep stepper (yields immediately on touch).
   useFrame((_, rawDelta) => {
-    const transition = activeTransitionRef.current;
     const controls = controlsRef.current;
-    if (!transition || !controls) {
+    if (!controls) {
       return;
     }
     const dt = Math.min(rawDelta, 0.05);
-    const alpha = 1 - Math.exp(-dt * 9.5);
-    scratchDesiredPos.copy(transition.targetPos);
-    scratchDesiredTarget.copy(transition.targetLookAt);
+    const transition = activeTransitionRef.current;
+    if (transition) {
+      const alpha = 1 - Math.exp(-dt * 9.5);
+      scratchDesiredPos.copy(transition.targetPos);
+      scratchDesiredTarget.copy(transition.targetLookAt);
 
-    camera.position.lerp(scratchDesiredPos, alpha);
-    controls.target.lerp(scratchDesiredTarget, alpha);
-    controls.update();
-
-    if (
-      camera.position.distanceToSquared(scratchDesiredPos) < 0.0002 &&
-      controls.target.distanceToSquared(scratchDesiredTarget) < 0.0002
-    ) {
-      camera.position.copy(scratchDesiredPos);
-      controls.target.copy(scratchDesiredTarget);
+      camera.position.lerp(scratchDesiredPos, alpha);
+      controls.target.lerp(scratchDesiredTarget, alpha);
       controls.update();
-      activeTransitionRef.current = null;
+
+      if (
+        camera.position.distanceToSquared(scratchDesiredPos) < 0.0002 &&
+        controls.target.distanceToSquared(scratchDesiredTarget) < 0.0002
+      ) {
+        camera.position.copy(scratchDesiredPos);
+        controls.target.copy(scratchDesiredTarget);
+        controls.update();
+        activeTransitionRef.current = null;
+      }
+      return;
+    }
+
+    if (sweepRemainingSecRef.current > 0) {
+      sweepRemainingSecRef.current = Math.max(
+        0,
+        sweepRemainingSecRef.current - dt,
+      );
+      const offsetX = camera.position.x - controls.target.x;
+      const offsetZ = camera.position.z - controls.target.z;
+      const angle = dt * 0.42;
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      camera.position.x = controls.target.x + offsetX * cosA - offsetZ * sinA;
+      camera.position.z = controls.target.z + offsetX * sinA + offsetZ * cosA;
+      controls.update();
     }
   });
 
   const handleControlsStart = useCallback(() => {
-    // Player took direct manual touch/mouse orbit -> cancel any active fly-in immediately!
+    // Player took direct manual touch/mouse orbit -> cancel any active fly-in or sweep immediately!
     activeTransitionRef.current = null;
+    sweepRemainingSecRef.current = 0;
     onControlsActivity();
   }, [onControlsActivity]);
 
@@ -813,10 +877,15 @@ function DioramaScene({
   readonly wakeRenderLoop: (durationMs?: number) => void;
 }) {
   const roomDef = useGameStore((s) => s.roomDef);
+  const appScreen = useGameStore((s) => s.appScreen);
   const catalog = useGameStore((s) => s.catalog);
   const activeMood = useGameStore((s) => s.session.activeMood);
   const entities = useGameStore((s) => s.session.entities);
   const cameraResetNonce = useGameStore((s) => s.cameraResetNonce);
+  const celebrationSweepNonce = useGameStore((s) => s.celebrationSweepNonce);
+  const captureBeforeSnapshotIfNeeded = useGameStore(
+    (s) => s.captureBeforeSnapshotIfNeeded,
+  );
   const qualityTier = useGameStore((s) => s.qualityTier);
   const reducedMotion = useGameStore((s) => s.reducedMotion);
   const showPerfHud = useGameStore((s) => s.showPerfHud);
@@ -831,21 +900,31 @@ function DioramaScene({
     [qualityTier],
   );
 
-  // Wake full-rate render window cleanly whenever room visual state transitions.
+  // Wake full-rate render window cleanly whenever room visual state or active screen transitions.
   useEffect(() => {
-    wakeRenderLoop(2200);
+    wakeRenderLoop(2600);
   }, [
     wakeRenderLoop,
+    appScreen,
     roomDef.id,
     activeMood,
     entities,
     cameraResetNonce,
+    celebrationSweepNonce,
     qualityTier,
     inspectedEntityId,
     inspectAutoSpin,
     fxQueueCount,
     hintActiveUntilMs,
   ]);
+
+  // Quietly capture a lightweight "Before" room preview once a dusty room settles on screen.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      captureBeforeSnapshotIfNeeded();
+    }, 1100);
+    return () => clearTimeout(timer);
+  }, [roomDef.id, captureBeforeSnapshotIfNeeded]);
 
   const roomWidth = roomDef.gridWidth * roomDef.cellSizeMeters;
   const roomDepth = roomDef.gridDepth * roomDef.cellSizeMeters;
@@ -922,6 +1001,8 @@ function DioramaScene({
           catalog={catalog}
           entities={entities}
           cameraResetNonce={cameraResetNonce}
+          celebrationSweepNonce={celebrationSweepNonce}
+          reducedMotion={reducedMotion}
           inspectedEntityId={inspectedEntityId}
           inspectAutoSpin={inspectAutoSpin}
           onControlsActivity={wakeRenderLoop}

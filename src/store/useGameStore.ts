@@ -47,8 +47,10 @@ import {
 import {
   INITIAL_PERF_METRICS,
   backupIncompatibleRoomSave,
+  captureCozyPreviewDataUrl,
   captureCozySnapshot,
   clearPlayerSave,
+  clearRoomBeforeSnapshot,
   getAudioMix,
   getCachedPlayerSave,
   hapticHeavy,
@@ -59,19 +61,26 @@ import {
   hapticWarning,
   hydrateAudioPreference,
   hydrateHapticsPreference,
+  hydrateLocalePreference,
   hydrateNativePlayerSave,
+  hydrateOnboardingDismissedPreference,
   hydratePerfHudPreference,
   hydrateQualityTierPreference,
   hydrateReducedMotionPreference,
+  hydrateTextScalePreference,
   inferMaterialAudioFamily,
   isAudioMuted,
   isHapticsEnabled,
   loadPlayerSaveDetailed,
   playSfx,
+  readLocalePreference,
+  readOnboardingDismissedPreference,
   readPerfHudPreference,
   readPreferenceFlag,
   readQualityTierPreference,
   readReducedMotionPreference,
+  readRoomBeforeSnapshot,
+  readTextScalePreference,
   registerCanvasSnapshotCapturer,
   savePlayerSave,
   setAmbientMood,
@@ -81,14 +90,21 @@ import {
   setHapticsEnabled,
   setMusicProgressRatio,
   unlockCozyAudio,
+  writeLocalePreference,
+  writeOnboardingDismissedPreference,
   writePerfHudPreference,
   writePreferenceFlag,
   writeQualityTierPreference,
   writeReducedMotionPreference,
+  writeRoomBeforeSnapshot,
+  writeTextScalePreference,
   type AudioMixSettings,
+  type LocaleCode,
   type PerfMetricsSnapshot,
+  type PostcardFrameOptions,
   type QualityTier,
   type SaveWriteResult,
+  type TextScale,
 } from '../platform';
 
 const TOOL_TIP_DISMISSED_KEY = 'cozy_room_tool_tip_dismissed_v1';
@@ -135,6 +151,8 @@ export interface StrokeFeedbackOptions {
   readonly worldPoint?: readonly [number, number, number];
 }
 
+export type AppScreen = 'splash' | 'neighborhood' | 'playing';
+
 export interface GameStoreState {
   session: RoomSessionState;
   roomDef: RoomDefinition;
@@ -143,6 +161,15 @@ export interface GameStoreState {
   lastEvents: readonly RoomDomainEvent[];
   maskVersions: Readonly<Record<string, number>>;
   roomCompletionMap: Readonly<Record<string, number>>;
+
+  // Screen navigation, localization, accessibility & Renovation Notebook state
+  appScreen: AppScreen;
+  locale: LocaleCode;
+  textScale: TextScale;
+  onboardingDismissed: boolean;
+  beforeSnapshotByRoomId: Readonly<Record<string, string>>;
+  afterSnapshotDataUrl: string | null;
+  celebrationSweepNonce: number;
 
   // Lightweight UI, audio, performance & renderer interaction state
   selectedEntityId: string | null;
@@ -204,7 +231,16 @@ export interface GameStoreState {
   resetRoom: () => void;
   switchRoom: (roomId: string) => void;
 
-  // UI, Audio, Performance, Inspect & Lifecycle helpers
+  // UI, Navigation, Localization, Audio, Performance, Inspect & Lifecycle helpers
+  enterRoom: (roomId?: string) => void;
+  openNeighborhood: () => void;
+  setLocale: (locale: LocaleCode) => void;
+  toggleLocale: () => void;
+  setTextScale: (scale: TextScale) => void;
+  dismissOnboarding: () => void;
+  resetOnboarding: () => void;
+  captureBeforeSnapshotIfNeeded: () => void;
+  captureAfterSnapshot: () => void;
   selectEntity: (instanceId: string | null) => void;
   openInspectMode: (instanceId: string) => void;
   closeInspectMode: () => void;
@@ -224,7 +260,9 @@ export interface GameStoreState {
   triggerSurfaceHint: () => void;
   clearSurfaceHint: () => void;
   recenterCamera: () => void;
-  capturePhotoSnapshot: () => Promise<boolean>;
+  capturePhotoSnapshot: (options?: {
+    readonly postcardFrame?: PostcardFrameOptions;
+  }) => Promise<boolean>;
   toggleAudioMuted: () => void;
   setAudioMixVolume: (channel: keyof AudioMixSettings, value: number) => void;
   toggleHapticsEnabled: () => void;
@@ -706,6 +744,23 @@ export function createGameStore() {
       maskVersions: createInitialMaskVersions(bootstrap.roomDef, 0),
       roomCompletionMap: bootstrap.completionMap,
 
+      appScreen: 'splash',
+      locale: readLocalePreference(),
+      textScale: readTextScalePreference(),
+      onboardingDismissed: readOnboardingDismissedPreference(),
+      beforeSnapshotByRoomId: (() => {
+        const map: Record<string, string> = {};
+        for (const room of ROOM_LIST) {
+          const snap = readRoomBeforeSnapshot(room.id);
+          if (snap) {
+            map[room.id] = snap;
+          }
+        }
+        return map;
+      })(),
+      afterSnapshotDataUrl: null,
+      celebrationSweepNonce: 0,
+
       selectedEntityId: null,
       inspectedEntityId: null,
       inspectAutoSpin: false,
@@ -1040,6 +1095,18 @@ export function createGameStore() {
         // Strict modal sequencing: if a secret note unlocks on room completion (e.g. Room 02),
         // present the note first and automatically show the 100% banner when the note closes!
         if (roomCompletedInAction) {
+          // Capture live "After" photo preview for the Renovation Celebration Before/After card
+          const preset = MOOD_LIGHTING_PRESETS[result.state.activeMood];
+          const afterSnap = captureCozyPreviewDataUrl({
+            backdropGradient: preset.backdropGradient,
+            maxDimension: 480,
+          });
+          if (afterSnap) {
+            set({ afterSnapshotDataUrl: afterSnap });
+          }
+          set((prev) => ({
+            celebrationSweepNonce: prev.celebrationSweepNonce + 1,
+          }));
           if (nextActiveNoteId !== null || noteUnlockedInAction) {
             nextPendingCompletionBanner = true;
             nextShowCompletionBanner = false;
@@ -1291,8 +1358,12 @@ export function createGameStore() {
 
         setAmbientMood(freshSession.activeMood);
         setMusicProgressRatio(0);
+        clearRoomBeforeSnapshot(current.roomDef.id);
         playSfx('ui_tap');
         hapticPop();
+
+        const nextBeforeMap = { ...current.beforeSnapshotByRoomId };
+        delete nextBeforeMap[current.roomDef.id];
 
         set({
           session: freshSession,
@@ -1305,6 +1376,8 @@ export function createGameStore() {
             ...current.roomCompletionMap,
             [current.roomDef.id]: 0,
           },
+          beforeSnapshotByRoomId: nextBeforeMap,
+          afterSnapshotDataUrl: null,
           selectedEntityId: null,
           inspectedEntityId: null,
           inspectAutoSpin: false,
@@ -1397,6 +1470,120 @@ export function createGameStore() {
               }
             : {}),
         });
+      },
+
+      enterRoom: (roomId) => {
+        unlockCozyAudio();
+        const current = get();
+        if (roomId && roomId !== current.roomDef.id) {
+          current.switchRoom(roomId);
+        } else {
+          playSfx('ui_tap');
+          hapticTap();
+        }
+        set({
+          appScreen: 'playing',
+          isRoomSwitcherOpen: false,
+          isChecklistOpen: false,
+          isSettingsOpen: false,
+          isDecorDrawerOpen: false,
+          isResetConfirmOpen: false,
+        });
+      },
+
+      openNeighborhood: () => {
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({
+          appScreen: 'neighborhood',
+          selectedEntityId: null,
+          inspectedEntityId: null,
+          inspectAutoSpin: false,
+          isChecklistOpen: false,
+          isSettingsOpen: false,
+          isDecorDrawerOpen: false,
+          isRoomSwitcherOpen: false,
+          isResetConfirmOpen: false,
+          isShowcaseMode: false,
+          showCompletionBanner: false,
+          pendingCompletionBanner: false,
+        });
+      },
+
+      setLocale: (locale) => {
+        writeLocalePreference(locale);
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({ locale });
+      },
+
+      toggleLocale: () => {
+        const nextLocale: LocaleCode = get().locale === 'fa' ? 'en' : 'fa';
+        get().setLocale(nextLocale);
+      },
+
+      setTextScale: (scale) => {
+        writeTextScalePreference(scale);
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({ textScale: scale });
+      },
+
+      dismissOnboarding: () => {
+        writeOnboardingDismissedPreference(true);
+        playSfx('ui_tap');
+        set({ onboardingDismissed: true });
+      },
+
+      resetOnboarding: () => {
+        writeOnboardingDismissedPreference(false);
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({ onboardingDismissed: false, toolTipDismissed: false });
+      },
+
+      captureBeforeSnapshotIfNeeded: () => {
+        const current = get();
+        const roomId = current.roomDef.id;
+        if (current.beforeSnapshotByRoomId[roomId]) {
+          return;
+        }
+        if (current.session.progress.completionPercent >= 20) {
+          return;
+        }
+        const preset = MOOD_LIGHTING_PRESETS[current.session.activeMood];
+        const snap = captureCozyPreviewDataUrl({
+          backdropGradient: preset.backdropGradient,
+          maxDimension: 420,
+          quality: 0.76,
+        });
+        if (!snap) {
+          return;
+        }
+        writeRoomBeforeSnapshot(roomId, snap);
+        set((state) => ({
+          beforeSnapshotByRoomId: {
+            ...state.beforeSnapshotByRoomId,
+            [roomId]: snap,
+          },
+        }));
+      },
+
+      captureAfterSnapshot: () => {
+        const current = get();
+        const preset = MOOD_LIGHTING_PRESETS[current.session.activeMood];
+        const snap = captureCozyPreviewDataUrl({
+          backdropGradient: preset.backdropGradient,
+          maxDimension: 480,
+          quality: 0.82,
+        });
+        if (snap) {
+          set({ afterSnapshotDataUrl: snap });
+        }
       },
 
       selectEntity: (instanceId) => {
@@ -1636,21 +1823,29 @@ export function createGameStore() {
         set((state) => ({ cameraResetNonce: state.cameraResetNonce + 1 }));
       },
 
-      capturePhotoSnapshot: async () => {
+      capturePhotoSnapshot: async (options) => {
         unlockCozyAudio();
         const current = get();
         const preset = MOOD_LIGHTING_PRESETS[current.session.activeMood];
         const res = await captureCozySnapshot({
           roomName: current.roomDef.name,
           backdropGradient: preset.backdropGradient,
+          ...(options?.postcardFrame
+            ? { postcardFrame: options.postcardFrame }
+            : {}),
         });
+        const isFa = current.locale === 'fa';
         if (res.ok) {
           playSfx('ui_tap');
           hapticSuccess();
           pushToast(
             res.mode === 'native_share'
-              ? 'Photo shared!'
-              : 'Photo downloaded!',
+              ? isFa
+                ? 'کارت‌پستال به اشتراک گذاشته شد!'
+                : 'Photo shared!'
+              : isFa
+                ? 'کارت‌پستال ذخیره شد!'
+                : 'Photo downloaded!',
             'info',
           );
           return true;
@@ -1660,7 +1855,12 @@ export function createGameStore() {
         }
         playSfx('invalid_bump');
         hapticWarning();
-        pushToast('Unable to save photo right now.', 'warning');
+        pushToast(
+          isFa
+            ? 'ذخیره‌ی عکس فعلاً ممکن نیست.'
+            : 'Unable to save photo right now.',
+          'warning',
+        );
         return false;
       },
 
@@ -1741,6 +1941,9 @@ export function createGameStore() {
           nativeQuality,
           nativeReducedMotion,
           nativePerfHud,
+          nativeLocale,
+          nativeTextScale,
+          nativeOnboarding,
         ] = await Promise.all([
           hydrateNativePlayerSave(),
           hydrateAudioPreference(),
@@ -1748,6 +1951,9 @@ export function createGameStore() {
           hydrateQualityTierPreference(),
           hydrateReducedMotionPreference(),
           hydratePerfHudPreference(),
+          hydrateLocalePreference(),
+          hydrateTextScalePreference(),
+          hydrateOnboardingDismissedPreference(),
         ]);
 
         const latestMix = getAudioMix();
@@ -1768,6 +1974,16 @@ export function createGameStore() {
             : {}),
           ...(nativePerfHud !== null && nativePerfHud !== get().showPerfHud
             ? { showPerfHud: nativePerfHud }
+            : {}),
+          ...(nativeLocale !== null && nativeLocale !== get().locale
+            ? { locale: nativeLocale }
+            : {}),
+          ...(nativeTextScale !== null && nativeTextScale !== get().textScale
+            ? { textScale: nativeTextScale }
+            : {}),
+          ...(nativeOnboarding !== null &&
+          nativeOnboarding !== get().onboardingDismissed
+            ? { onboardingDismissed: nativeOnboarding }
             : {}),
         });
 
@@ -1875,12 +2091,21 @@ export function createGameStore() {
           set({ selectedEntityId: null });
           return true;
         }
+        if (s.appScreen === 'playing') {
+          set({ appScreen: 'neighborhood' });
+          return true;
+        }
 
         // Double-back exit confirmation guard so a stray edge swipe never kills gameplay.
         const now = Date.now();
         if (now - lastRootBackMs > DOUBLE_BACK_EXIT_WINDOW_MS) {
           lastRootBackMs = now;
-          pushToast('Press Back again to exit Cozy Room.', 'info');
+          pushToast(
+            s.locale === 'fa'
+              ? 'برای خروج از اتاق دنج دوباره دکمه‌ی بازگشت را بزنید.'
+              : 'Press Back again to exit Cozy Room.',
+            'info',
+          );
           return true;
         }
         lastRootBackMs = 0;
