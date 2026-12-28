@@ -16,6 +16,7 @@ import {
 import { LivingWindowVista } from './WindowVistaLayer';
 import { useWallVisibility } from './cutawayContext';
 import {
+  createRoundedBox,
   mergeColoredGeometries,
   mergeStaticGeometries,
   type ColoredGeometryPart,
@@ -26,6 +27,13 @@ import {
   getCachedLimePlasterTextures,
   getCachedTerracottaBrickTextures,
 } from './pbrMaterials';
+import {
+  applyPlaneShellLightmapUv1,
+  applyWallWorldShellLightmapUv1,
+  getShellLightmapIntensities,
+  mapSurfaceToShellAtlasUv,
+  useRoomShellLightmaps,
+} from './shellLightmaps';
 import {
   getRoomWallOpenings,
   getRoomWindowOpenings,
@@ -60,6 +68,7 @@ interface RoomShellProps {
   readonly catalog: Readonly<Record<string, CatalogItem>>;
   readonly entities: readonly RoomEntitySpawn[];
   readonly mood: LightingMood;
+  readonly windowOpenRatio?: number;
 }
 
 /**
@@ -129,13 +138,14 @@ function createPlinthShadowTexture(): THREE.CanvasTexture {
     const grad = ctx.createRadialGradient(
       size * 0.5,
       size * 0.5,
-      size * 0.14,
+      size * 0.12,
       size * 0.5,
       size * 0.5,
       size * 0.5,
     );
-    grad.addColorStop(0, 'rgba(24, 16, 12, 0.44)');
-    grad.addColorStop(0.58, 'rgba(24, 16, 12, 0.22)');
+    grad.addColorStop(0, 'rgba(22, 13, 8, 0.56)');
+    grad.addColorStop(0.42, 'rgba(24, 15, 10, 0.36)');
+    grad.addColorStop(0.72, 'rgba(24, 16, 12, 0.14)');
     grad.addColorStop(1, 'rgba(24, 16, 12, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
@@ -461,8 +471,13 @@ function ArchedRecessedWindow({
 
     if (reveal > 0.01) {
       scratchSunDir.copy(smoothDir);
-      const downComp = Math.max(0.28, -scratchSunDir.y);
-      const beamLen = Math.min(3.3, opening.centerY / downComp);
+      const downComp = Math.max(0.32, -scratchSunDir.y);
+      // Keep sunbeam strictly inside the open room interior so it never slices the West wall.
+      const maxWestLen =
+        scratchSunDir.x < -0.02
+          ? Math.max(0.4, (opening.centerAlong - 0.55) / -scratchSunDir.x)
+          : 3.1;
+      const beamLen = Math.min(3.0, maxWestLen, opening.centerY / downComp);
 
       if (beamShaftRef.current) {
         beamShaftRef.current.position.set(
@@ -477,11 +492,11 @@ function ArchedRecessedWindow({
 
       if (floorGlowRef.current) {
         const hitX = Math.max(
-          -opening.centerAlong + 0.55,
+          -opening.centerAlong + 0.78,
           Math.min(roomWidth - opening.centerAlong - 0.55, scratchSunDir.x * beamLen),
         );
         const hitZ = Math.max(
-          0.45,
+          0.55,
           Math.min(roomDepth - 0.55, scratchSunDir.z * beamLen),
         );
         floorGlowRef.current.position.set(hitX, -opening.centerY + 0.008, hitZ);
@@ -573,13 +588,11 @@ function AtticRoofOverhang({
   wallHeight,
   mood,
   visible,
-  sunbeamTexture,
 }: {
   readonly roomWidth: number;
   readonly wallHeight: number;
   readonly mood: LightingMood;
   readonly visible: boolean;
-  readonly sunbeamTexture: THREE.CanvasTexture;
 }) {
   const preset = MOOD_LIGHTING_PRESETS[mood];
   const roofPitch = 0.44;
@@ -683,7 +696,7 @@ function AtticRoofOverhang({
         <meshStandardMaterial vertexColors roughness={0.82} />
       </mesh>
 
-      {/* Glowing skylight glass pane */}
+      {/* Glowing skylight glass pane (exterior dormer only — no sourceless interior wall streak) */}
       <mesh
         position={[
           skylightGlassPosition[0],
@@ -701,25 +714,6 @@ function AtticRoofOverhang({
           roughness={0.2}
         />
       </mesh>
-
-      {mood !== 'rainy_night' && (
-        <mesh
-          position={[0.98, wallHeight - 0.72, 0.58]}
-          rotation={[-0.32, 0.05, 0]}
-          raycast={SKIP_RAYCAST}
-        >
-          <planeGeometry args={[0.76, 1.55]} />
-          <meshBasicMaterial
-            map={sunbeamTexture}
-            color={preset.sunbeamColor}
-            transparent
-            opacity={preset.sunbeamOpacity * 0.42}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
     </group>
   );
 }
@@ -734,8 +728,11 @@ export const RoomShell = memo(function RoomShell({
   catalog,
   entities,
   mood,
+  windowOpenRatio = 1,
 }: RoomShellProps) {
   const visibleWalls = useWallVisibility();
+  const shellLightmaps = useRoomShellLightmaps(room, mood);
+  const lmIntensities = getShellLightmapIntensities(mood, windowOpenRatio);
 
   const roomWidth = room.gridWidth * room.cellSizeMeters;
   const roomDepth = room.gridDepth * room.cellSizeMeters;
@@ -762,6 +759,7 @@ export const RoomShell = memo(function RoomShell({
   const floorGlowTexture = useMemo(() => createFloorGlowTexture(), []);
 
   // Share single brick & plaster MeshStandardMaterial instances across all 4 walls (cuts 10 -> 2 materials!).
+  // Plaster material binds Cycles baked AO + 3-mood lightmap via uv1 (zero shader recompiles on mood switch!).
   const sharedWallMaterials = useMemo(() => {
     const brick = new THREE.MeshStandardMaterial({
       map: brickPbr.map,
@@ -776,9 +774,29 @@ export const RoomShell = memo(function RoomShell({
       bumpScale: 0.008,
       roughnessMap: plasterPbr.roughnessMap,
       roughness: 1,
+      aoMap: shellLightmaps.aoMap,
+      aoMapIntensity: lmIntensities.aoMapIntensity,
+      lightMap: shellLightmaps.lightMap,
+      lightMapIntensity: lmIntensities.lightMapIntensity,
     });
     return { brick, plaster };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brickPbr, plasterPbr]);
+
+  // Imperatively swap baked lightmap/AO & mood intensities without re-creating wall materials.
+  useEffect(() => {
+    const mat = sharedWallMaterials.plaster;
+    mat.aoMap = shellLightmaps.aoMap;
+    mat.aoMapIntensity = lmIntensities.aoMapIntensity;
+    mat.lightMap = shellLightmaps.lightMap;
+    mat.lightMapIntensity = lmIntensities.lightMapIntensity;
+  }, [
+    sharedWallMaterials.plaster,
+    shellLightmaps.aoMap,
+    shellLightmaps.lightMap,
+    lmIntensities.aoMapIntensity,
+    lmIntensities.lightMapIntensity,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -824,19 +842,27 @@ export const RoomShell = memo(function RoomShell({
 
   // Batched static geometries (cuts ~40 draw calls down to 6!).
   const batchedShell = useMemo(() => {
-    // 1. Plinth (top recessed -0.003m below y=0 parquet to eliminate floor Z-fighting!)
-    //    + lower rim + 16 protruding oak joists + 4 non-overlapping interior baseboards -> 1 draw call!
+    // 1. Beveled 3-tier walnut dollhouse plinth (top recessed -0.003m below y=0 parquet to eliminate floor Z-fighting!)
+    //    + chamfered walnut collar + espresso stepped moulding lip + 16 beveled oak joists + 4 baseboards -> 1 draw call!
     const innerBaseboardDepth = Math.max(0.1, roomDepth - BASEBOARD_THICKNESS * 2);
     const plinthParts: ColoredGeometryPart[] = [
+      // Upper chamfered walnut body
       {
-        geometry: new THREE.BoxGeometry(outerWidth, PLINTH_DEPTH, outerDepth),
+        geometry: createRoundedBox(outerWidth, PLINTH_DEPTH, outerDepth, 0.032, 2),
         position: [roomWidth * 0.5, -PLINTH_DEPTH * 0.5 - 0.003, roomDepth * 0.5],
-        color: '#5E422C',
+        color: '#63442C',
       },
+      // Mid decorative warm walnut bevel trim band
       {
-        geometry: new THREE.BoxGeometry(outerWidth + 0.06, 0.05, outerDepth + 0.06),
+        geometry: createRoundedBox(outerWidth + 0.038, 0.034, outerDepth + 0.038, 0.014, 2),
+        position: [roomWidth * 0.5, -PLINTH_DEPTH + 0.012, roomDepth * 0.5],
+        color: '#4E3421',
+      },
+      // Lower stepped espresso dollhouse plinth lip
+      {
+        geometry: createRoundedBox(outerWidth + 0.088, 0.05, outerDepth + 0.088, 0.02, 2),
         position: [roomWidth * 0.5, -PLINTH_DEPTH - 0.028, roomDepth * 0.5],
-        color: '#3B2719',
+        color: '#372316',
       },
       // 4 interior baseboards (West/East trimmed by 2*BASEBOARD_THICKNESS -> zero corner Z-fighting!)
       {
@@ -874,14 +900,14 @@ export const RoomShell = memo(function RoomShell({
       const posZ = ((i + 0.5) / joistCount) * roomDepth;
       plinthParts.push(
         {
-          geometry: new THREE.BoxGeometry(0.11, 0.095, 0.075),
-          position: [posX, -0.105, roomDepth + WALL_THICKNESS + 0.028],
-          color: '#8F643E',
+          geometry: createRoundedBox(0.11, 0.09, 0.08, 0.014, 1),
+          position: [posX, -0.104, roomDepth + WALL_THICKNESS + 0.026],
+          color: '#966840',
         },
         {
-          geometry: new THREE.BoxGeometry(0.075, 0.095, 0.11),
-          position: [roomWidth + WALL_THICKNESS + 0.028, -0.105, posZ],
-          color: '#8F643E',
+          geometry: createRoundedBox(0.08, 0.09, 0.11, 0.014, 1),
+          position: [roomWidth + WALL_THICKNESS + 0.026, -0.104, posZ],
+          color: '#966840',
         },
       );
     }
@@ -1117,6 +1143,32 @@ export const RoomShell = memo(function RoomShell({
       }
     }
 
+    // Assign shell lightmap uv1 onto merged cutaway plaster stubs by wall face position.
+    const stubPos = plasterStubs.getAttribute('position');
+    if (stubPos) {
+      const stubUv1 = new Float32Array(stubPos.count * 2);
+      for (let i = 0; i < stubPos.count; i++) {
+        const wx = stubPos.getX(i);
+        const wy = stubPos.getY(i);
+        const wz = stubPos.getZ(i);
+        const sv = wy / Math.max(0.01, wallHeight);
+        let au: number;
+        let av: number;
+        if (wz <= 0.02) {
+          [au, av] = mapSurfaceToShellAtlasUv('wall_north', wx / roomWidth, sv);
+        } else if (wx <= 0.02) {
+          [au, av] = mapSurfaceToShellAtlasUv('wall_west', wz / roomDepth, sv);
+        } else if (wz >= roomDepth - 0.02) {
+          [au, av] = mapSurfaceToShellAtlasUv('wall_south', wx / roomWidth, sv);
+        } else {
+          [au, av] = mapSurfaceToShellAtlasUv('wall_east', wz / roomDepth, sv);
+        }
+        stubUv1[i * 2] = au;
+        stubUv1[i * 2 + 1] = av;
+      }
+      plasterStubs.setAttribute('uv1', new THREE.BufferAttribute(stubUv1, 2));
+    }
+
     const northPlaster =
       northOpenings.length > 0
         ? createHoledPlasterGeometry(
@@ -1125,7 +1177,62 @@ export const RoomShell = memo(function RoomShell({
             wallHeight,
             northOpenings,
           )
-        : null;
+        : new THREE.BoxGeometry(roomWidth, upperHeight, PLASTER_COAT_THICKNESS);
+    applyWallWorldShellLightmapUv1(
+      northPlaster,
+      'wall_north',
+      roomWidth,
+      roomDepth,
+      wallHeight,
+      northOpenings.length > 0
+        ? [0, 0, 0]
+        : [roomWidth * 0.5, upperCenterY, -PLASTER_COAT_THICKNESS * 0.5],
+    );
+
+    const floorGeometry = new THREE.PlaneGeometry(roomWidth, roomDepth);
+    applyPlaneShellLightmapUv1(floorGeometry, 'floor');
+
+    const westPlaster = new THREE.BoxGeometry(
+      PLASTER_COAT_THICKNESS,
+      upperHeight,
+      roomDepth,
+    );
+    applyWallWorldShellLightmapUv1(
+      westPlaster,
+      'wall_west',
+      roomWidth,
+      roomDepth,
+      wallHeight,
+      [-PLASTER_COAT_THICKNESS * 0.5, upperCenterY, roomDepth * 0.5],
+    );
+
+    const southPlaster = new THREE.BoxGeometry(
+      roomWidth,
+      upperHeight,
+      PLASTER_COAT_THICKNESS,
+    );
+    applyWallWorldShellLightmapUv1(
+      southPlaster,
+      'wall_south',
+      roomWidth,
+      roomDepth,
+      wallHeight,
+      [roomWidth * 0.5, upperCenterY, roomDepth + PLASTER_COAT_THICKNESS * 0.5],
+    );
+
+    const eastPlaster = new THREE.BoxGeometry(
+      PLASTER_COAT_THICKNESS,
+      upperHeight,
+      roomDepth,
+    );
+    applyWallWorldShellLightmapUv1(
+      eastPlaster,
+      'wall_east',
+      roomWidth,
+      roomDepth,
+      wallHeight,
+      [roomWidth + PLASTER_COAT_THICKNESS * 0.5, upperCenterY, roomDepth * 0.5],
+    );
 
     return {
       plinthAndTrim: mergeColoredGeometries(plinthParts),
@@ -1134,6 +1241,11 @@ export const RoomShell = memo(function RoomShell({
       northBrick: mergeStaticGeometries(northBrickParts),
       westBrick: mergeStaticGeometries(westBrickParts),
       northPlaster,
+      northPlasterIsHoled: northOpenings.length > 0,
+      floorGeometry,
+      westPlaster,
+      southPlaster,
+      eastPlaster,
     };
   }, [
     roomWidth,
@@ -1155,7 +1267,11 @@ export const RoomShell = memo(function RoomShell({
       batchedShell.plasterStubs.dispose();
       batchedShell.northBrick.dispose();
       batchedShell.westBrick.dispose();
-      batchedShell.northPlaster?.dispose();
+      batchedShell.northPlaster.dispose();
+      batchedShell.floorGeometry.dispose();
+      batchedShell.westPlaster.dispose();
+      batchedShell.southPlaster.dispose();
+      batchedShell.eastPlaster.dispose();
     };
   }, [batchedShell]);
 
@@ -1208,14 +1324,14 @@ export const RoomShell = memo(function RoomShell({
         receiveShadow
       />
 
-      {/* Herringbone Oak Parquet Floor Plane at exact y = 0.0 */}
+      {/* Herringbone Oak Parquet Floor Plane at exact y = 0.0 with Cycles baked AO + 3-mood lightmap */}
       <mesh
         name="surface-floor"
+        geometry={batchedShell.floorGeometry}
         position={[roomWidth * 0.5, 0, roomDepth * 0.5]}
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
       >
-        <planeGeometry args={[roomWidth, roomDepth]} />
         <meshStandardMaterial
           map={parquetPbr.map}
           bumpMap={parquetPbr.bumpMap}
@@ -1223,6 +1339,10 @@ export const RoomShell = memo(function RoomShell({
           roughnessMap={parquetPbr.roughnessMap}
           roughness={1}
           metalness={0.04}
+          aoMap={shellLightmaps.aoMap}
+          aoMapIntensity={lmIntensities.aoMapIntensity}
+          lightMap={shellLightmaps.lightMap}
+          lightMapIntensity={lmIntensities.lightMapIntensity}
         />
       </mesh>
 
@@ -1235,27 +1355,16 @@ export const RoomShell = memo(function RoomShell({
           receiveShadow
         />
 
-        {batchedShell.northPlaster ? (
-          <mesh
-            geometry={batchedShell.northPlaster}
-            material={sharedWallMaterials.plaster}
-            receiveShadow
-          />
-        ) : (
-          <mesh
-            position={[
-              roomWidth * 0.5,
-              upperCenterY,
-              -PLASTER_COAT_THICKNESS * 0.5,
-            ]}
-            material={sharedWallMaterials.plaster}
-            receiveShadow
-          >
-            <boxGeometry
-              args={[roomWidth, upperHeight, PLASTER_COAT_THICKNESS]}
-            />
-          </mesh>
-        )}
+        <mesh
+          geometry={batchedShell.northPlaster}
+          position={
+            batchedShell.northPlasterIsHoled
+              ? [0, 0, 0]
+              : [roomWidth * 0.5, upperCenterY, -PLASTER_COAT_THICKNESS * 0.5]
+          }
+          material={sharedWallMaterials.plaster}
+          receiveShadow
+        />
 
         {northWindow && (
           <>
@@ -1301,7 +1410,6 @@ export const RoomShell = memo(function RoomShell({
           wallHeight={wallHeight}
           mood={mood}
           visible={visibleWalls.wall_north}
-          sunbeamTexture={sunbeamTexture}
         />
       )}
 
@@ -1314,6 +1422,7 @@ export const RoomShell = memo(function RoomShell({
           receiveShadow
         />
         <mesh
+          geometry={batchedShell.westPlaster}
           position={[
             -PLASTER_COAT_THICKNESS * 0.5,
             upperCenterY,
@@ -1321,11 +1430,7 @@ export const RoomShell = memo(function RoomShell({
           ]}
           material={sharedWallMaterials.plaster}
           receiveShadow
-        >
-          <boxGeometry
-            args={[PLASTER_COAT_THICKNESS, upperHeight, roomDepth]}
-          />
-        </mesh>
+        />
       </group>
 
       {/* Creeping exterior ivy draping over the top-left West/North brick corner */}
@@ -1351,6 +1456,7 @@ export const RoomShell = memo(function RoomShell({
           />
         </mesh>
         <mesh
+          geometry={batchedShell.southPlaster}
           position={[
             roomWidth * 0.5,
             upperCenterY,
@@ -1358,11 +1464,7 @@ export const RoomShell = memo(function RoomShell({
           ]}
           material={sharedWallMaterials.plaster}
           receiveShadow
-        >
-          <boxGeometry
-            args={[roomWidth, upperHeight, PLASTER_COAT_THICKNESS]}
-          />
-        </mesh>
+        />
       </group>
 
       {/* --- EAST WALL (x = roomWidth, inward normal -X) --- */}
@@ -1382,6 +1484,7 @@ export const RoomShell = memo(function RoomShell({
           />
         </mesh>
         <mesh
+          geometry={batchedShell.eastPlaster}
           position={[
             roomWidth + PLASTER_COAT_THICKNESS * 0.5,
             upperCenterY,
@@ -1389,11 +1492,7 @@ export const RoomShell = memo(function RoomShell({
           ]}
           material={sharedWallMaterials.plaster}
           receiveShadow
-        >
-          <boxGeometry
-            args={[PLASTER_COAT_THICKNESS, upperHeight, roomDepth]}
-          />
-        </mesh>
+        />
       </group>
     </group>
   );

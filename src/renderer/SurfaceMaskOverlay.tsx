@@ -4,12 +4,18 @@ import type {
   CatalogItem,
   CleanableZone,
   HexColor,
+  LightingMood,
   MaskRect,
   RoomDefinition,
   SurfaceDefinition,
   ZoneMask,
 } from '../core';
 import { useWallVisibility } from './cutawayContext';
+import {
+  applyPlaneShellLightmapUv1,
+  getShellLightmapIntensities,
+  useRoomShellLightmaps,
+} from './shellLightmaps';
 import {
   getRoomWallOpenings,
   type WallOpeningLayout,
@@ -227,9 +233,127 @@ function sampleSoftTarget(
 }
 
 /**
- * Pre-bakes all organic noise, grain, stain silhouettes, aged plaster blotches, and
- * architectural opening cutouts ONCE per zone so runtime brush strokes execute zero
- * `fbm2d` and zero `ctx.filter = blur` passes.
+ * Distance from point `(px, py)` to line segment `(ax, ay)-(bx, by)` in normalized [0, 1] space.
+ * Used once on mount to author crisp branching hairline plaster cracks and boot prints.
+ */
+function distToSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const wx = px - ax;
+  const wy = py - ay;
+  const lenSq = vx * vx + vy * vy;
+  const t = lenSq > 1e-8 ? Math.max(0, Math.min(1, (wx * vx + wy * vy) / lenSq)) : 0;
+  return Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
+}
+
+interface CrackSegment {
+  readonly ax: number;
+  readonly ay: number;
+  readonly bx: number;
+  readonly by: number;
+  readonly width: number;
+}
+
+/**
+ * Generates deterministic branching hairline plaster cracks radiating softly from
+ * upper corners and window headers (runs once per wall zone on mount).
+ */
+function buildWallCrackSegments(
+  seed: number,
+  windowOpeningsUv: readonly { u0: number; u1: number; v0: number; v1: number }[],
+): readonly CrackSegment[] {
+  const segments: CrackSegment[] = [];
+  const addBranch = (
+    startX: number,
+    startY: number,
+    angleRad: number,
+    steps: number,
+    stepLen: number,
+    branchSeed: number,
+    width: number,
+  ) => {
+    let cx = startX;
+    let cy = startY;
+    let ang = angleRad;
+    for (let s = 0; s < steps; s++) {
+      ang += (hash2d(s, branchSeed, seed + 311) - 0.5) * 0.62;
+      const nx = cx + Math.cos(ang) * stepLen;
+      const ny = cy + Math.sin(ang) * stepLen;
+      segments.push({ ax: cx, ay: cy, bx: nx, by: ny, width });
+      if (s === 2 && steps >= 5) {
+        addBranch(
+          nx,
+          ny,
+          ang + (hash2d(s, branchSeed, seed + 523) > 0.5 ? 0.58 : -0.58),
+          3,
+          stepLen * 0.72,
+          branchSeed + 17,
+          width * 0.75,
+        );
+      }
+      cx = nx;
+      cy = ny;
+    }
+  };
+
+  // Upper corner hairline crack (architectural settling under attic eaves)
+  addBranch(0.08 + hash2d(1, 2, seed) * 0.1, 0.94, -1.08, 6, 0.042, 1, 0.0046);
+  addBranch(0.84 - hash2d(3, 4, seed) * 0.12, 0.92, -2.18, 5, 0.038, 2, 0.0042);
+
+  // Diagonal hairline settling cracks off upper window lintel corners if a window exists
+  for (let i = 0; i < windowOpeningsUv.length; i++) {
+    const w = windowOpeningsUv[i];
+    if (!w) continue;
+    addBranch(w.u0 - 0.01, w.v1 + 0.01, 2.35, 5, 0.034, 10 + i * 2, 0.0044);
+    addBranch(w.u1 + 0.01, w.v0 - 0.01, -0.78, 4, 0.032, 11 + i * 2, 0.004);
+  }
+
+  return segments;
+}
+
+/**
+ * Evaluates a recognizable muddy boot/shoe sole silhouette (heel + forefoot arch)
+ * centered at `(cx, cy)` rotated by `angle` for realistic `footsteps` floor stains.
+ */
+function sampleBootPrintAlpha(
+  u: number,
+  v: number,
+  cx: number,
+  cy: number,
+  angle: number,
+  scale: number,
+  isRightFoot: boolean,
+): number {
+  const dx = u - cx;
+  const dy = v - cy;
+  const cos = Math.cos(-angle);
+  const sin = Math.sin(-angle);
+  const lx = (dx * cos - dy * sin) / scale;
+  const ly = (dx * sin + dy * cos) / scale;
+  const archBias = isRightFoot ? 0.14 : -0.14;
+
+  // Forefoot pad (slightly wider & curved)
+  const foreDist = Math.hypot((lx - archBias * 0.35) / 0.52, (ly - 0.56) / 0.66);
+  // Separate boot heel block behind instep gap
+  const heelDist = Math.hypot((lx + archBias * 0.25) / 0.42, (ly + 0.62) / 0.44);
+
+  const fore = Math.max(0, Math.min(1, (1.0 - foreDist) * 4.2));
+  const heel = Math.max(0, Math.min(1, (1.0 - heelDist) * 4.5));
+  return Math.max(fore, heel);
+}
+
+/**
+ * Pre-bakes layered architectural distress (ceiling/window moisture tide-marks,
+ * curled peeled plaster exposing warm sand undercoat, branching hairline cracks,
+ * capillary coffee/water spill rings, wispy corner dust, and muddy boot prints)
+ * ONCE per zone on mount — zero `fbm2d` and zero GC churn during runtime strokes!
  */
 function prebakeZoneLayers(
   zone: CleanableZone,
@@ -247,13 +371,20 @@ function prebakeZoneLayers(
   const isPaint = zone.kind === 'wall_paint';
   const isFullWall = isPaint && zone.pattern === 'full_wall';
   const isDust = zone.pattern === 'dust_corners';
+  const isFootsteps = zone.pattern === 'footsteps';
   const paintShadeDelta = isPaint ? new Int8Array(pixelCount) : null;
   const mirrorHorizontal =
     zone.surfaceId === 'wall_west' || zone.surfaceId === 'wall_south';
 
-  // Compute crisp architectural opening cutouts (window, doorway, archway) in canvas pixel space.
+  // Compute crisp architectural opening cutouts (window, doorway, archway) in canvas & local UV space.
   let openingCutout: Uint8Array | null = null;
   let hasOpeningCutouts = false;
+  const localWindowOpenings: Array<{
+    u0: number;
+    u1: number;
+    v0: number;
+    v1: number;
+  }> = [];
 
   if (zone.surfaceId !== 'floor' && wallOpenings.length > 0) {
     const wallSpan =
@@ -279,6 +410,13 @@ function prebakeZoneLayers(
       const localV0 = (openV0 - v0) / spanV;
       const localV1 = (openV1 - v0) / spanV;
 
+      localWindowOpenings.push({
+        u0: localU0,
+        u1: localU1,
+        v0: localV0,
+        v1: localV1,
+      });
+
       const lx0 = Math.max(0, Math.floor(localU0 * outSize));
       const lx1 = Math.min(outSize - 1, Math.ceil(localU1 * outSize) - 1);
       const ly0 = Math.max(0, Math.floor(localV0 * outSize));
@@ -303,20 +441,78 @@ function prebakeZoneLayers(
     }
   }
 
+  const wallCracks = isPaint
+    ? buildWallCrackSegments(seed, localWindowOpenings)
+    : [];
+
+  // Deterministic muddy shoeprint sequence along diagonal walking path for `footsteps`
+  const bootPrints: readonly {
+    u: number;
+    v: number;
+    angle: number;
+    right: boolean;
+  }[] = isFootsteps
+    ? [
+        { u: 0.18, v: 0.72, angle: 0.42, right: false },
+        { u: 0.34, v: 0.55, angle: 0.36, right: true },
+        { u: 0.50, v: 0.62, angle: 0.25, right: false },
+        { u: 0.66, v: 0.44, angle: 0.32, right: true },
+        { u: 0.82, v: 0.34, angle: 0.28, right: false },
+      ]
+    : [];
+
   const dirtyRgb = hexToRgb(
     surface?.dirtyColor ?? (zone.kind === 'dirt_stain' ? '#6E5A47' : '#A99C8B'),
   );
   const baseRgb = hexToRgb(surface?.baseColor ?? '#DDD3C5');
+  // Subtle warm sand-lime plaster exposed beneath flaky peeled paint (never heavy muddy brown!)
+  const undercoatRgb = {
+    r: clampByte(baseRgb.r * 0.62 + dirtyRgb.r * 0.38 - 6),
+    g: clampByte(baseRgb.g * 0.59 + dirtyRgb.g * 0.41 - 10),
+    b: clampByte(baseRgb.b * 0.54 + dirtyRgb.b * 0.46 - 14),
+  };
   const gridScale = res / outSize;
+
+  // Compact, asymmetric flaky-paint clusters near architectural wear zones (lower wall, corner, under window)
+  const peelSpots = isPaint
+    ? [
+        {
+          u: 0.19 + hash2d(1, 5, seed) * 0.1,
+          v: 0.66 + hash2d(2, 6, seed) * 0.08,
+          rx: 0.072,
+          ry: 0.095,
+        },
+        {
+          u: 0.27 + hash2d(7, 11, seed) * 0.07,
+          v: 0.24 + hash2d(8, 12, seed) * 0.08,
+          rx: 0.085,
+          ry: 0.052,
+        },
+        {
+          u: 0.78 - hash2d(3, 7, seed) * 0.09,
+          v: 0.28 + hash2d(4, 8, seed) * 0.09,
+          rx: 0.078,
+          ry: 0.062,
+        },
+        {
+          u: 0.54 + hash2d(5, 9, seed) * 0.09,
+          v: 0.18 + hash2d(6, 10, seed) * 0.06,
+          rx: 0.092,
+          ry: 0.048,
+        },
+      ]
+    : [];
 
   for (let py = 0; py < outSize; py++) {
     const gy = (py + 0.5) * gridScale - 0.5;
+    const nv = (py + 0.5) / outSize; // 0 = bottom (baseboard), 1 = top (eaves) for walls
     const rowOffset = py * outSize;
 
     for (let px = 0; px < outSize; px++) {
       const pIdx = rowOffset + px;
       const lx = mirrorHorizontal ? outSize - 1 - px : px;
       const gx = (lx + 0.5) * gridScale - 0.5;
+      const nu = (lx + 0.5) / outSize;
 
       // Fine deterministic plaster/dust micro-grain in [-1, 1].
       const fine = hash2d(lx, py, seed);
@@ -325,88 +521,180 @@ function prebakeZoneLayers(
       edgeGrain[pIdx] = Math.round(grainSigned * 12);
 
       if (openingCutout !== null && openingCutout[pIdx] === 1) {
-        // Architectural opening pixel remains strictly transparent.
         continue;
       }
 
       const rgbaIdx = pIdx * 4;
 
       if (!isPaint) {
-        // Dirt / dust / footprints: soft pre-feathered silhouette + organic mottled pigment.
         const shapeAlpha = sampleSoftTarget(
           target,
           res,
           gx,
           gy,
-          isDust ? 0.34 : 0.24,
+          isDust ? 0.34 : 0.22,
         );
         if (shapeAlpha <= 0.01) {
           continue;
         }
 
-        const mottle = fbm2d(gx * 0.14, gy * 0.14, seed);
-        const blotchAlpha = 0.82 + mottle * 0.18;
-        const grainColor = grainSigned * 14;
-        const baseAlpha = isDust ? 168 : 220;
+        const fineDetail = fbm2d(gx * 0.22, gy * 0.22, seed + 17);
+        const grainColor = grainSigned * 11;
 
-        dirtyRgba[rgbaIdx] = clampByte(dirtyRgb.r + mottle * 18 + grainColor);
-        dirtyRgba[rgbaIdx + 1] = clampByte(
-          dirtyRgb.g + mottle * 15 + grainColor * 0.9,
-        );
-        dirtyRgba[rgbaIdx + 2] = clampByte(
-          dirtyRgb.b + mottle * 12 + grainColor * 0.8,
-        );
-        dirtyRgba[rgbaIdx + 3] = clampByte(
-          baseAlpha * shapeAlpha * blotchAlpha,
-        );
+        if (isFootsteps) {
+          // Layered muddy boot/shoe prints + dried mud crumb flecks inside footprint mask
+          let bootMax = 0;
+          for (const bp of bootPrints) {
+            const b = sampleBootPrintAlpha(nu, nv, bp.u, bp.v, bp.angle, 0.115, bp.right);
+            if (b > bootMax) bootMax = b;
+          }
+          const mudSpeck = valueNoise2d(nu * 36, nv * 36, seed + 51);
+          const crumb = mudSpeck > 0.78 ? (mudSpeck - 0.78) * 3.2 : 0;
+          const combined = Math.min(1, bootMax * 0.92 + crumb * 0.55 + shapeAlpha * 0.16);
+          const heelTread = bootMax > 0.25 ? Math.sin((nu + nv) * 95) * 7 : 0;
+
+          dirtyRgba[rgbaIdx] = clampByte(dirtyRgb.r - 12 + fineDetail * 14 + heelTread + grainColor);
+          dirtyRgba[rgbaIdx + 1] = clampByte(dirtyRgb.g - 11 + fineDetail * 12 + heelTread * 0.8 + grainColor * 0.9);
+          dirtyRgba[rgbaIdx + 2] = clampByte(dirtyRgb.b - 10 + fineDetail * 9 + grainColor * 0.8);
+          dirtyRgba[rgbaIdx + 3] = clampByte(226 * shapeAlpha * combined);
+        } else if (isDust) {
+          // Delicate layered corner dust & lint drifts (pale warm ash-ochre, wispy edges)
+          const wisp = valueNoise2d(nu * 9.5 + fineDetail * 0.35, nv * 14.0, seed + 61);
+          const drift = 0.45 + wisp * 0.55;
+          dirtyRgba[rgbaIdx] = clampByte(dirtyRgb.r + 36 + grainColor);
+          dirtyRgba[rgbaIdx + 1] = clampByte(dirtyRgb.g + 32 + grainColor * 0.92);
+          dirtyRgba[rgbaIdx + 2] = clampByte(dirtyRgb.b + 26 + grainColor * 0.86);
+          dirtyRgba[rgbaIdx + 3] = clampByte(158 * shapeAlpha * drift);
+        } else {
+          // Dried tea/water/mud spill: authentic capillary darker outer drying tide-ring!
+          const rimBand = Math.exp(-((shapeAlpha - 0.44) ** 2) / 0.032);
+          const innerPool = Math.min(1, shapeAlpha * 1.15);
+          const tideDarken = rimBand * 34;
+          const mottle = fbm2d(gx * 0.18, gy * 0.18, seed) * 12;
+
+          dirtyRgba[rgbaIdx] = clampByte(dirtyRgb.r + mottle - tideDarken + grainColor);
+          dirtyRgba[rgbaIdx + 1] = clampByte(dirtyRgb.g + mottle * 0.88 - tideDarken * 0.95 + grainColor * 0.9);
+          dirtyRgba[rgbaIdx + 2] = clampByte(dirtyRgb.b + mottle * 0.78 - tideDarken * 0.9 + grainColor * 0.8);
+          dirtyRgba[rgbaIdx + 3] = clampByte((195 * innerPool + 46 * rimBand) * Math.min(1, shapeAlpha * 1.45));
+        }
       } else {
-        // Wall paint: aged lime plaster undercoat + subtle fresh-coat plaster shade delta.
-        const cloud = fbm2d(gx * 0.1, gy * 0.1, seed);
-        const waterPatch = valueNoise2d(
-          gx * 0.065 + 4.2,
-          gy * 0.065 - 2.1,
-          seed + 41,
-        );
-        const peelPocket = valueNoise2d(
-          gx * 0.11 - 3.1,
-          gy * 0.11 + 5.7,
-          seed + 97,
-        );
-        const stainDarken = waterPatch > 0.58 ? (waterPatch - 0.58) * 58 : 0;
-        const mixDirty = isFullWall
-          ? Math.max(0.32, Math.min(1, 0.42 + (peelPocket - 0.35) * 1.15))
-          : 1;
+        // --- ARCHITECTURAL WALL DISTRESS (replaces cloudy fBm noise!) ---
+        // 1. Hand-troweled aged lime base with subtle vertical plaster warmth (zero mottled gray clouds)
+        const trowelBroad = valueNoise2d(nu * 3.8, nv * 5.2, seed + 13) - 0.5;
+        const trowelStroke = valueNoise2d(nu * 14.0, nv * 4.5, seed + 29) - 0.5;
+        let r = baseRgb.r * 0.82 + dirtyRgb.r * 0.18 + trowelBroad * 10 + trowelStroke * 5 + grainSigned * 5;
+        let g = baseRgb.g * 0.82 + dirtyRgb.g * 0.18 + trowelBroad * 9 + trowelStroke * 4.5 + grainSigned * 4.6;
+        let b = baseRgb.b * 0.80 + dirtyRgb.b * 0.20 + trowelBroad * 8 + trowelStroke * 4 + grainSigned * 4.2;
 
-        const baseR = baseRgb.r * (1 - mixDirty) + dirtyRgb.r * mixDirty;
-        const baseG = baseRgb.g * (1 - mixDirty) + dirtyRgb.g * mixDirty;
-        const baseB = baseRgb.b * (1 - mixDirty) + dirtyRgb.b * mixDirty;
-        const grainBoost = grainSigned * 9;
+        // 2. Ceiling/eaves moisture tide-mark creeping down top edge with capillary ring
+        const eavesWave = 0.82 + (valueNoise2d(nu * 5.5, 1.3, seed + 41) - 0.5) * 0.15
+          + (valueNoise2d(nu * 13.0, 2.7, seed + 43) - 0.5) * 0.05;
+        if (nv > eavesWave - 0.025) {
+          const depthIn = Math.max(0, Math.min(1, (nv - eavesWave) / 0.12));
+          const tideLine = Math.exp(-((nv - eavesWave) ** 2) / 0.00032);
+          const stainAmt = depthIn * 0.32 + tideLine * 0.45;
+          r -= stainAmt * 26;
+          g -= stainAmt * 29;
+          b -= stainAmt * 34;
+        }
+
+        // 3. Under-window-sill water seepage streaks & tide-mark (strictly below physical window sill!)
+        for (const win of localWindowOpenings) {
+          if (nu >= win.u0 - 0.04 && nu <= win.u1 + 0.04 && nv < win.v0 + 0.01) {
+            const sillDist = win.v0 - nv;
+            const dripLen =
+              0.14 +
+              valueNoise2d(nu * 18.0, 0.5, seed + 67) * 0.16 +
+              Math.sin((nu - win.u0) * 42) * 0.03;
+            if (sillDist >= 0 && sillDist < dripLen + 0.02) {
+              const inside = Math.max(0, 1 - sillDist / Math.max(0.02, dripLen));
+              const dripRim = Math.exp(-((sillDist - dripLen) ** 2) / 0.00028);
+              const dripAmt = inside * 0.24 + dripRim * 0.36;
+              r -= dripAmt * 28;
+              g -= dripAmt * 30;
+              b -= dripAmt * 35;
+            }
+          }
+        }
+
+        // 4. Subtle baseboard dust & furniture scuff band along lower wall (nv < 0.15)
+        if (nv < 0.16) {
+          const scuffEnv = (1 - nv / 0.16) ** 1.6;
+          const scuffStreak = valueNoise2d(nu * 19, nv * 9, seed + 83);
+          const scuff = scuffEnv * (0.35 + scuffStreak * 0.65);
+          r -= scuff * 20;
+          g -= scuff * 21;
+          b -= scuff * 22;
+        }
+
+        // 5. Jagged multi-octave flaky paint chips exposing subtle raw sand-lime undercoat
+        //    with crisp delicate paper-thin peel relief (never round blobby ovals!).
+        const flakeWarpU =
+          fbm2d(nu * 7.5, nv * 7.5, seed + 101) * 0.055 +
+          (valueNoise2d(nu * 26.0, nv * 26.0, seed + 113) - 0.5) * 0.022;
+        const flakeWarpV =
+          fbm2d(nu * 7.5 + 4.3, nv * 7.5 - 2.1, seed + 109) * 0.055 +
+          (valueNoise2d(nu * 26.0 + 3.1, nv * 26.0 - 1.7, seed + 127) - 0.5) * 0.022;
+        const chipBreakup = valueNoise2d(nu * 18.0, nv * 18.0, seed + 139);
+        for (const spot of peelSpots) {
+          const d =
+            Math.hypot(
+              (nu + flakeWarpU - spot.u) / spot.rx,
+              (nv + flakeWarpV - spot.v) / spot.ry,
+            ) +
+            (chipBreakup - 0.5) * 0.34;
+          if (d < 1.06) {
+            if (d < 0.88) {
+              // Inside chipped flake: warm sand-lime undercoat with subtle plaster tooth
+              const underMix = Math.min(1, (0.88 - d) * 12.0) * 0.78;
+              const sand = (fine - 0.5) * 9;
+              r = r * (1 - underMix) + (undercoatRgb.r + sand) * underMix;
+              g = g * (1 - underMix) + (undercoatRgb.g + sand * 0.92) * underMix;
+              b = b * (1 - underMix) + (undercoatRgb.b + sand * 0.86) * underMix;
+            } else {
+              // Crisp hairline paint-edge catchlight / micro-shadow (subtle, never blurry halo!)
+              const rimDir = (nu - spot.u) * -0.7 + (nv - spot.v) * 0.7;
+              const rimMask = Math.exp(-((d - 0.92) ** 2) / 0.0014);
+              const delta = rimDir >= 0 ? 11 * rimMask : -14 * rimMask;
+              r += delta;
+              g += delta * 0.96;
+              b += delta * 0.92;
+            }
+          }
+        }
+
+        // 6. Delicate branching hairline architectural plaster cracks
+        let crackMin = 1.0;
+        for (let c = 0; c < wallCracks.length; c++) {
+          const seg = wallCracks[c];
+          if (!seg) continue;
+          const d = distToSegment(nu, nv, seg.ax, seg.ay, seg.bx, seg.by) / seg.width;
+          if (d < crackMin) crackMin = d;
+        }
+        if (crackMin < 1.0) {
+          const crackAlpha = (1 - crackMin) ** 1.65;
+          r -= crackAlpha * 34;
+          g -= crackAlpha * 33;
+          b -= crackAlpha * 32;
+        }
 
         let alpha: number;
         if (isFullWall) {
           alpha = 255;
         } else {
           const patchShape = sampleSoftTarget(target, res, gx, gy, 0.25);
-          alpha = clampByte((216 + cloud * 24) * patchShape);
+          alpha = clampByte(224 * patchShape);
         }
 
-        dirtyRgba[rgbaIdx] = clampByte(
-          baseR + cloud * 16 - stainDarken * 0.9 + grainBoost,
-        );
-        dirtyRgba[rgbaIdx + 1] = clampByte(
-          baseG + cloud * 14 - stainDarken * 0.85 + grainBoost * 0.92,
-        );
-        dirtyRgba[rgbaIdx + 2] = clampByte(
-          baseB + cloud * 12 - stainDarken + grainBoost * 0.85,
-        );
+        dirtyRgba[rgbaIdx] = clampByte(r);
+        dirtyRgba[rgbaIdx + 1] = clampByte(g);
+        dirtyRgba[rgbaIdx + 2] = clampByte(b);
         dirtyRgba[rgbaIdx + 3] = alpha;
 
         if (paintShadeDelta !== null) {
-          const subtle = fbm2d(gx * 0.16, gy * 0.16, seed + 73) * 4.5;
-          paintShadeDelta[pIdx] = Math.max(
-            -24,
-            Math.min(24, Math.round(subtle + grainSigned * 4.5)),
-          );
+          // Subtle hand-troweled limewash & roller stipple on freshly painted wall
+          const limewash = trowelBroad * 5.0 + trowelStroke * 2.5 + grainSigned * 3.8;
+          paintShadeDelta[pIdx] = Math.max(-20, Math.min(20, Math.round(limewash)));
         }
       }
     }
@@ -686,6 +974,10 @@ interface ZoneMaskPlaneProps {
   readonly room: RoomDefinition;
   readonly wallOpenings: readonly WallOpeningLayout[];
   readonly visible: boolean;
+  readonly aoMap: THREE.Texture;
+  readonly lightMap: THREE.Texture;
+  readonly aoMapIntensity: number;
+  readonly lightMapIntensity: number;
 }
 
 const ZoneMaskPlane = memo(function ZoneMaskPlane({
@@ -697,11 +989,31 @@ const ZoneMaskPlane = memo(function ZoneMaskPlane({
   room,
   wallOpenings,
   visible,
+  aoMap,
+  lightMap,
+  aoMapIntensity,
+  lightMapIntensity,
 }: ZoneMaskPlaneProps) {
   const transform = useMemo(
     () => computeZoneTransform(zone, room),
     [zone, room],
   );
+
+  // Build plane geometry with uv1 mapped cleanly into the room's baked shell lightmap/AO atlas
+  // so freshly rolled player wall paint inherits exact Cycles corner shadows & indirect GI bounce!
+  const planeGeometry = useMemo(() => {
+    const geom = new THREE.PlaneGeometry(transform.width, transform.height);
+    if (zone.kind === 'wall_paint') {
+      applyPlaneShellLightmapUv1(geom, zone.surfaceId, zone.bounds);
+    }
+    return geom;
+  }, [transform.width, transform.height, zone.kind, zone.surfaceId, zone.bounds]);
+
+  useEffect(() => {
+    return () => {
+      planeGeometry.dispose();
+    };
+  }, [planeGeometry]);
 
   // Allocate canvas, ImageData, pre-baked static organic layers, and CanvasTexture ONCE per zone.
   const resources = useMemo(() => {
@@ -876,6 +1188,7 @@ const ZoneMaskPlane = memo(function ZoneMaskPlane({
   return (
     <mesh
       name={`mask-zone-${zone.id}`}
+      geometry={planeGeometry}
       visible={visible}
       position={[
         transform.position[0],
@@ -889,13 +1202,16 @@ const ZoneMaskPlane = memo(function ZoneMaskPlane({
       ]}
       receiveShadow
     >
-      <planeGeometry args={[transform.width, transform.height]} />
       <meshStandardMaterial
         map={resources.texture}
         transparent={!isOpaqueFullWall}
         alphaTest={alphaTest}
         depthWrite={isOpaqueFullWall}
-        roughness={zone.kind === 'dirt_stain' ? 0.94 : 0.88}
+        roughness={zone.kind === 'dirt_stain' ? 0.94 : 0.89}
+        aoMap={zone.kind === 'wall_paint' ? aoMap : undefined}
+        aoMapIntensity={zone.kind === 'wall_paint' ? aoMapIntensity : 0}
+        lightMap={zone.kind === 'wall_paint' ? lightMap : undefined}
+        lightMapIntensity={zone.kind === 'wall_paint' ? lightMapIntensity : 0}
         polygonOffset
         polygonOffsetFactor={-1}
         polygonOffsetUnits={-1}
@@ -910,12 +1226,15 @@ interface SurfaceMaskOverlayProps {
   readonly masks: Readonly<Record<string, ZoneMask>>;
   readonly maskVersions: Readonly<Record<string, number>>;
   readonly surfacePaintColors: Readonly<Record<string, HexColor>>;
+  readonly mood: LightingMood;
+  readonly windowOpenRatio?: number;
 }
 
 /**
  * Renders incremental dirtyRect dirt stain and weathered-plaster wall paint masks
- * over cleanable/paintable surfaces, unmounting completed dirt stains (0 draw calls)
- * and respecting all architectural wall openings (window, doorway, archway).
+ * over cleanable/paintable surfaces, compositing dynamic wall paint with the room's
+ * Cycles-baked 3-mood lightmap + architectural AO, unmounting completed dirt stains
+ * (0 draw calls), and respecting all architectural wall openings.
  */
 export const SurfaceMaskOverlay = memo(function SurfaceMaskOverlay({
   room,
@@ -923,8 +1242,12 @@ export const SurfaceMaskOverlay = memo(function SurfaceMaskOverlay({
   masks,
   maskVersions,
   surfacePaintColors,
+  mood,
+  windowOpenRatio = 1,
 }: SurfaceMaskOverlayProps) {
   const visibleWalls = useWallVisibility();
+  const shellLightmaps = useRoomShellLightmaps(room, mood);
+  const lmIntensities = getShellLightmapIntensities(mood, windowOpenRatio);
   const wallOpenings = useMemo(
     () => getRoomWallOpenings(room, catalog),
     [room, catalog],
@@ -960,6 +1283,10 @@ export const SurfaceMaskOverlay = memo(function SurfaceMaskOverlay({
             room={room}
             wallOpenings={wallOpenings}
             visible={visible}
+            aoMap={shellLightmaps.aoMap}
+            lightMap={shellLightmaps.lightMap}
+            aoMapIntensity={lmIntensities.aoMapIntensity}
+            lightMapIntensity={lmIntensities.lightMapIntensity}
           />
         );
       })}

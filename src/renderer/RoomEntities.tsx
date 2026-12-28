@@ -57,7 +57,7 @@ const ALL_WALL_SURFACES: readonly WallSurfaceId[] = [
 const TRASH_SWEEP_RADIUS_METERS = 0.44;
 const TRASH_TAP_FORGIVENESS_METERS = 0.34;
 const PRY_JOLT_DURATION_MS = 240;
-const MAX_CONTACT_SHADOWS = 64;
+const MAX_CONTACT_SHADOWS = 96;
 const RUG_TOP_ELEVATION_METERS = 0.026;
 const SKIP_RAYCAST = () => false;
 const DEFAULT_GROUP_RAYCAST = THREE.Object3D.prototype.raycast;
@@ -201,17 +201,19 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
+    // Dual-stage grounded contact AO: tight warm-umber core directly under base + soft ambient skirt
     const grad = ctx.createRadialGradient(
       size * 0.5,
       size * 0.5,
-      size * 0.1,
+      size * 0.08,
       size * 0.5,
       size * 0.5,
       size * 0.5,
     );
-    grad.addColorStop(0, 'rgba(32, 20, 12, 0.34)');
-    grad.addColorStop(0.65, 'rgba(32, 20, 12, 0.14)');
-    grad.addColorStop(1, 'rgba(32, 20, 12, 0)');
+    grad.addColorStop(0, 'rgba(26, 15, 9, 0.52)');
+    grad.addColorStop(0.44, 'rgba(28, 17, 10, 0.30)');
+    grad.addColorStop(0.74, 'rgba(30, 19, 11, 0.11)');
+    grad.addColorStop(1, 'rgba(30, 19, 11, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
@@ -969,7 +971,10 @@ export const RoomEntities = memo(function RoomEntities({
   touchArbitrator,
 }: RoomEntitiesProps) {
   const activeTool = useGameStore((s) => s.session.activeTool);
-  const isShowcaseMode = useGameStore((s) => s.isShowcaseMode);
+  const rawShowcaseMode = useGameStore((s) => s.isShowcaseMode);
+  const inspectedEntityId = useGameStore((s) => s.inspectedEntityId);
+  // While inspecting an item up close, suppress entity drag/tap edits so touch-drag orbits 360° smoothly!
+  const isShowcaseMode = rawShowcaseMode || inspectedEntityId !== null;
   const selectedEntityId = useGameStore((s) => s.selectedEntityId);
   const recentlySpawnedIds = useGameStore((s) => s.recentlySpawnedIds);
   const pryProgressByEntityId = useGameStore(
@@ -1136,19 +1141,24 @@ export const RoomEntities = memo(function RoomEntities({
     };
   }, [contactShadowTexture]);
 
-  // Batch all floor furniture contact shadows into ONE single InstancedMesh draw call!
-  // Furniture standing over a rug casts its contact shadow cleanly ABOVE the rug top (0.0285m).
+  // Batch ALL floor AND tabletop furniture/decor contact shadows into ONE single InstancedMesh draw call!
+  // Floor props over a rug project above the rug top; surface_top props ground cleanly onto desks/tables!
   useLayoutEffect(() => {
     const mesh = contactShadowMeshRef.current;
     if (!mesh) {
       return;
     }
+    const entityLookup = new Map<string, RoomEntitySpawn>();
+    for (const entity of entities) {
+      entityLookup.set(entity.instanceId, entity);
+    }
+
     let count = 0;
     for (const entity of entities) {
       if (count >= MAX_CONTACT_SHADOWS) {
         break;
       }
-      if (entity.mountType !== 'floor') {
+      if (entity.mountType !== 'floor' && entity.mountType !== 'surface_top') {
         continue;
       }
       const item = getCatalogSafe(catalog, entity.catalogItemId);
@@ -1168,14 +1178,17 @@ export const RoomEntities = memo(function RoomEntities({
         rotated.depth,
         room,
       );
-      const onRug = doesFootprintOverlapAnyRug(entity, item, rugRects);
-      const shadowW = item.footprint.width * room.cellSizeMeters + 0.3;
-      const shadowD = item.footprint.depth * room.cellSizeMeters + 0.3;
-      scratchShadowDummy.position.set(
-        center.x,
-        onRug ? RUG_TOP_ELEVATION_METERS + 0.0025 : 0.0025,
-        center.z,
-      );
+      const isTabletop = entity.mountType === 'surface_top';
+      const pad = isTabletop ? 0.11 : 0.28;
+      const shadowW = item.footprint.width * room.cellSizeMeters + pad;
+      const shadowD = item.footprint.depth * room.cellSizeMeters + pad;
+      const shadowY = isTabletop
+        ? getSupportElevationMeters(entity, entityLookup, catalog) + 0.0022
+        : doesFootprintOverlapAnyRug(entity, item, rugRects)
+          ? RUG_TOP_ELEVATION_METERS + 0.0025
+          : 0.0025;
+
+      scratchShadowDummy.position.set(center.x, shadowY, center.z);
       scratchShadowDummy.rotation.set(
         -Math.PI / 2,
         0,
@@ -1725,7 +1738,7 @@ export const RoomEntities = memo(function RoomEntities({
         </mesh>
       )}
 
-      {/* Single instanced contact shadow layer for ALL floor furniture (1 draw call total!) */}
+      {/* Single instanced contact shadow layer for ALL floor & tabletop items (1 draw call total!) */}
       <instancedMesh
         ref={contactShadowMeshRef}
         args={[undefined, undefined, MAX_CONTACT_SHADOWS]}
@@ -1736,8 +1749,13 @@ export const RoomEntities = memo(function RoomEntities({
         <meshBasicMaterial
           map={contactShadowTexture}
           transparent
-          opacity={mood === 'rainy_night' ? 0.55 : 0.78}
+          opacity={
+            mood === 'morning' ? 0.94 : mood === 'golden_hour' ? 0.86 : 0.64
+          }
           depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-1}
         />
       </instancedMesh>
 

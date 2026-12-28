@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { clone as cloneSkeletonScene } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { CatalogItem, LightingMood, MountType } from '../core';
@@ -226,6 +226,7 @@ function LoadedGltfModel({
   const resolvedUrl = resolveAssetUrl(modelUrl);
   // Second argument `true` enables offline Draco decoding via `public/draco/`.
   const gltf = useGLTF(resolvedUrl, true);
+  const invalidate = useThree((s) => s.invalidate);
   const latestMoodRef = useRef<LightingMood>(mood);
   latestMoodRef.current = mood;
 
@@ -353,14 +354,16 @@ function LoadedGltfModel({
     ghostMaterial,
   ]);
 
-  // Explicitly dispose cloned per-instance materials on unmount or re-clone (zero GPU leaks).
+  // Trigger an immediate demand-frameloop redraw once the Draco GLB mounts,
+  // and explicitly dispose cloned per-instance materials on unmount (zero GPU leaks).
   useEffect(() => {
+    invalidate();
     return () => {
       for (const mat of normalized.disposableMaterials) {
         mat.dispose();
       }
     };
-  }, [normalized.disposableMaterials]);
+  }, [normalized.disposableMaterials, invalidate]);
 
   useFrame((state, rawDelta) => {
     const mats = normalized.emissiveMaterials;

@@ -7,15 +7,19 @@ import type { LightingMood, MoodLightingPreset } from '../core';
 
 export { MOOD_LIGHTING_PRESETS, type MoodLightingPreset };
 
+/**
+ * Hard Phase 2 lighting discipline: strictly <= 3 live analytic Three.js lights
+ * (1 HemisphereLight + 1 shadow-casting DirectionalLight + 1 pooled practical PointLight).
+ * All secondary wall/floor bounce and corner depth comes from 3-mood Cycles baked
+ * shell lightmaps + architectural AO + once-baked studio IBL.
+ */
+export const MAX_LIVE_ANALYTIC_LIGHTS = 3;
+
 interface PreallocatedMoodTargets {
   readonly hemiSky: THREE.Color;
   readonly hemiGround: THREE.Color;
   readonly keyColor: THREE.Color;
   readonly keyPos: THREE.Vector3;
-  readonly fillColor: THREE.Color;
-  readonly fillPos: THREE.Vector3;
-  readonly windowBounceColor: THREE.Color;
-  readonly bounceLightColor: THREE.Color;
 }
 
 function preallocateTargets(
@@ -30,14 +34,6 @@ function preallocateTargets(
       preset.keyPosition[1],
       preset.keyPosition[2],
     ),
-    fillColor: new THREE.Color(preset.fillColor),
-    fillPos: new THREE.Vector3(
-      preset.fillPosition[0],
-      preset.fillPosition[1],
-      preset.fillPosition[2],
-    ),
-    windowBounceColor: new THREE.Color(preset.windowBounceColor),
-    bounceLightColor: new THREE.Color(preset.bounceLightColor),
   };
 }
 
@@ -60,29 +56,27 @@ export interface PracticalLightSource {
 
 const DEFAULT_PRACTICAL_COLOR = new THREE.Color('#FFBC66');
 const scratchPracticalColor0 = new THREE.Color('#FFBC66');
-const scratchPracticalColor1 = new THREE.Color('#FFBC66');
 const scratchPracticalPos0 = new THREE.Vector3();
-const scratchPracticalPos1 = new THREE.Vector3();
 
 /**
  * Isolated zero-prop static IBL `<Environment>` baked ONCE per canvas lifecycle.
- * Prevents `@react-three/drei` from re-rendering the 6-face HalfFloat cubemap
- * whenever room state, mood, or brush masks change.
+ * Replaces the legacy second fill directional light with warm specular/diffuse studio
+ * reflections on brass, oak, ceramic, and vinyl at zero per-frame light cost.
  */
 const StaticDioramaEnvironment = memo(function StaticDioramaEnvironment() {
   return (
     <Environment resolution={128} frames={1}>
       <Lightformer
         form="rect"
-        intensity={2.2}
+        intensity={2.35}
         color="#FFF5E2"
         position={[2.0, 2.2, -5.0]}
-        scale={[5.0, 3.2, 1]}
+        scale={[5.2, 3.4, 1]}
         target={[0, 0, 0]}
       />
       <Lightformer
         form="ring"
-        intensity={1.15}
+        intensity={1.25}
         color="#EBF3FF"
         position={[0, 6, 0]}
         rotation={[Math.PI / 2, 0, 0]}
@@ -90,10 +84,10 @@ const StaticDioramaEnvironment = memo(function StaticDioramaEnvironment() {
       />
       <Lightformer
         form="rect"
-        intensity={1.0}
-        color="#F7DEC4"
-        position={[4.5, 1.8, 4.5]}
-        scale={[5, 3, 1]}
+        intensity={1.35}
+        color="#F8E2C8"
+        position={[4.8, 2.2, 4.8]}
+        scale={[5.5, 3.4, 1]}
         target={[0, 0, 0]}
       />
     </Environment>
@@ -105,12 +99,12 @@ interface LightingRigProps {
   readonly roomWidth: number;
   readonly roomDepth: number;
   readonly roomCenter: readonly [number, number, number];
-  readonly windowCenter: readonly [number, number, number] | null;
   readonly windowOpenRatio: number;
+  /** Configurable shadow map resolution driven by Quality Tier (`512` Low, `1024` Med/High). */
+  readonly shadowMapSize?: 512 | 1024;
   /**
-   * Fixed-count practical lamp/candle light pool inputs (max 2 active slots).
-   * Keeps WebGL `NUM_POINT_LIGHTS` strictly constant so adding/removing lamps
-   * never triggers synchronous shader recompilation stalls on Android GPUs!
+   * Single pooled practical lamp/candle light slot (keeps WebGL `NUM_POINT_LIGHTS = 1`
+   * strictly constant so placing/removing lamps NEVER recompiles Android GPU shaders).
    */
   readonly practicalLights?: readonly PracticalLightSource[];
 }
@@ -118,35 +112,32 @@ interface LightingRigProps {
 function computeOpenMultipliers(mood: LightingMood, open: number) {
   return {
     keyOpenMult:
-      mood === 'rainy_night' ? 0.52 + 0.48 * open : 0.36 + 0.64 * open,
+      mood === 'rainy_night' ? 0.56 + 0.44 * open : 0.40 + 0.60 * open,
     hemiOpenMult:
-      mood === 'rainy_night' ? 0.85 + 0.15 * open : 0.72 + 0.28 * open,
-    windowBounceMult: 0.14 + 0.86 * open,
-    roomBounceMult: 0.45 + 0.55 * open,
-    envMult: 0.78 + 0.22 * open,
+      mood === 'rainy_night' ? 0.88 + 0.12 * open : 0.78 + 0.22 * open,
+    envMult: 0.82 + 0.18 * open,
   };
 }
 
 /**
- * Window-aligned atmospheric lighting rig with:
- * - Static once-baked offline studio IBL (`StaticDioramaEnvironment`),
- * - Zero-allocation smooth `useFrame` lerps across moods & window board removal
- *   (mount-captured initial JSX props prevent re-renders from strobing intensities),
- * - Fixed 2-slot practical point-light pool so placing/removing lamps never recompiles shaders,
- * - Dynamic shadow camera frustum scaled to the active room's physical dimensions.
+ * Lean 3-light atmospheric diorama lighting rig (`<= 3` live analytic lights):
+ * 1. `HemisphereLight` — smooth sky/floor fill for movable furniture,
+ * 2. `DirectionalLight` — single physical window-aligned shadow caster,
+ * 3. `PointLight` — single constant-count pooled practical lamp/candle emitter.
+ * Paired with 3-mood Cycles baked shell lightmaps + architectural AO + static studio IBL.
  */
 export const LightingRig = memo(function LightingRig({
   mood,
   roomWidth,
   roomDepth,
   roomCenter,
-  windowCenter,
   windowOpenRatio,
+  shadowMapSize = 1024,
   practicalLights = [],
 }: LightingRigProps) {
   const { scene } = useThree();
 
-  // Capture mount-only initial values so subsequent re-renders NEVER overwrite live useFrame lerps!
+  // Capture mount-only initial values so React re-renders NEVER stomp smooth useFrame lerps.
   const mountInitRef = useRef<{
     readonly preset: MoodLightingPreset;
     readonly mult: ReturnType<typeof computeOpenMultipliers>;
@@ -162,22 +153,17 @@ export const LightingRig = memo(function LightingRig({
 
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const dirLightRef = useRef<THREE.DirectionalLight>(null);
-  const fillLightRef = useRef<THREE.DirectionalLight>(null);
-  const windowBounceRef = useRef<THREE.PointLight>(null);
-  const roomBounceRef = useRef<THREE.PointLight>(null);
   const practicalLight0Ref = useRef<THREE.PointLight>(null);
-  const practicalLight1Ref = useRef<THREE.PointLight>(null);
   const targetRef = useRef<THREE.Object3D>(null);
   const smoothOpenRef = useRef<number>(windowOpenRatio);
-  const practicalBaseIntensityRef = useRef<[number, number]>([0, 0]);
+  const practicalBaseIntensityRef = useRef<number>(0);
 
-  // Keep latest practical light descriptors accessible inside useFrame without allocating.
   const practicalLightsRef = useRef<readonly PracticalLightSource[]>(
     practicalLights,
   );
   practicalLightsRef.current = practicalLights;
 
-  // Bind both key and fill directional lights to room center target & size shadow frustum dynamically.
+  // Bind shadow-casting key directional light to room center & adapt frustum + shadow map size cleanly.
   const shadowExtent = Math.max(3.6, Math.max(roomWidth, roomDepth) * 0.9);
   useEffect(() => {
     const target = targetRef.current;
@@ -196,34 +182,34 @@ export const LightingRig = memo(function LightingRig({
       cam.top = shadowExtent;
       cam.bottom = -shadowExtent;
       cam.updateProjectionMatrix();
-    }
 
-    const fill = fillLightRef.current;
-    if (fill) {
-      fill.target = target;
+      if (
+        dir.shadow.mapSize.width !== shadowMapSize ||
+        dir.shadow.mapSize.height !== shadowMapSize
+      ) {
+        dir.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+        if (dir.shadow.map) {
+          dir.shadow.map.dispose();
+          dir.shadow.map = null;
+        }
+        dir.shadow.needsUpdate = true;
+      }
     }
-  }, [roomCenter, shadowExtent]);
+  }, [roomCenter, shadowExtent, shadowMapSize]);
 
   // Initialize environment intensity cleanly once on mount.
   useEffect(() => {
     scene.environmentIntensity = mountPreset.envIntensity * mountMult.envMult;
   }, [scene, mountPreset, mountMult]);
 
-  // Pre-parse practical light target colors only when practicalLights array changes (never in useFrame).
+  // Pre-parse primary practical light target outside useFrame (zero allocations).
   useEffect(() => {
     const s0 = practicalLights[0];
-    const s1 = practicalLights[1];
     if (s0) {
       scratchPracticalColor0.set(s0.color);
       scratchPracticalPos0.set(s0.position[0], s0.position[1], s0.position[2]);
     } else {
       scratchPracticalColor0.copy(DEFAULT_PRACTICAL_COLOR);
-    }
-    if (s1) {
-      scratchPracticalColor1.set(s1.color);
-      scratchPracticalPos1.set(s1.position[0], s1.position[1], s1.position[2]);
-    } else {
-      scratchPracticalColor1.copy(DEFAULT_PRACTICAL_COLOR);
     }
   }, [practicalLights]);
 
@@ -233,7 +219,6 @@ export const LightingRig = memo(function LightingRig({
     const preset = MOOD_LIGHTING_PRESETS[mood];
     const targets = PARSED_MOOD_TARGETS[mood];
 
-    // Smoothly transition light flood when prying off window boards (0 = boarded, 1 = open).
     smoothOpenRef.current +=
       (windowOpenRatio - smoothOpenRef.current) * lerpFactor;
     const open = smoothOpenRef.current;
@@ -260,79 +245,31 @@ export const LightingRig = memo(function LightingRig({
       dir.position.lerp(targets.keyPos, lerpFactor);
     }
 
-    const fill = fillLightRef.current;
-    if (fill) {
-      fill.color.lerp(targets.fillColor, lerpFactor);
-      fill.intensity +=
-        (preset.fillIntensity * mult.hemiOpenMult - fill.intensity) *
-        lerpFactor;
-      fill.position.lerp(targets.fillPos, lerpFactor);
-    }
-
-    const winBounce = windowBounceRef.current;
-    if (winBounce) {
-      winBounce.color.lerp(targets.windowBounceColor, lerpFactor);
-      winBounce.intensity +=
-        (preset.windowBounceIntensity * mult.windowBounceMult -
-          winBounce.intensity) *
-        lerpFactor;
-    }
-
-    const roomBounce = roomBounceRef.current;
-    if (roomBounce) {
-      roomBounce.color.lerp(targets.bounceLightColor, lerpFactor);
-      roomBounce.intensity +=
-        (preset.bounceLightIntensity * mult.roomBounceMult -
-          roomBounce.intensity) *
-        lerpFactor;
-    }
-
-    // Update fixed 2-slot practical lamp/candle light pool (zero shader recompiles!).
-    const t = clock.elapsedTime;
-    const sources = practicalLightsRef.current;
-    const baseIntensities = practicalBaseIntensityRef.current;
-
+    // Single constant-count pooled practical lamp/candle light (zero shader recompiles!).
     const p0 = practicalLight0Ref.current;
     if (p0) {
-      const src0 = sources[0];
+      const src0 = practicalLightsRef.current[0];
       const targetInt = src0 ? src0.intensity : 0;
-      baseIntensities[0] += (targetInt - baseIntensities[0]) * lerpFactor;
+      practicalBaseIntensityRef.current +=
+        (targetInt - practicalBaseIntensityRef.current) * lerpFactor;
       if (src0) {
         p0.position.lerp(scratchPracticalPos0, Math.min(1, delta * 12));
         p0.color.lerp(scratchPracticalColor0, lerpFactor);
         p0.distance = src0.distance;
       }
+      const t = clock.elapsedTime;
       const flicker0 = src0?.flicker
         ? 1 + Math.sin(t * 8.4) * 0.09 + Math.cos(t * 15.7) * 0.05
         : 1;
-      p0.intensity = baseIntensities[0] * flicker0;
-    }
-
-    const p1 = practicalLight1Ref.current;
-    if (p1) {
-      const src1 = sources[1];
-      const targetInt = src1 ? src1.intensity : 0;
-      baseIntensities[1] += (targetInt - baseIntensities[1]) * lerpFactor;
-      if (src1) {
-        p1.position.lerp(scratchPracticalPos1, Math.min(1, delta * 12));
-        p1.color.lerp(scratchPracticalColor1, lerpFactor);
-        p1.distance = src1.distance;
-      }
-      const flicker1 = src1?.flicker
-        ? 1 + Math.sin(t * 8.9 + 1.4) * 0.09 + Math.cos(t * 14.3) * 0.05
-        : 1;
-      p1.intensity = baseIntensities[1] * flicker1;
+      p0.intensity = practicalBaseIntensityRef.current * flicker0;
     }
   });
-
-  const winPos: readonly [number, number, number] = windowCenter
-    ? [windowCenter[0], windowCenter[1], windowCenter[2] + 0.52]
-    : [roomCenter[0], 1.7, 0.55];
 
   return (
     <>
       <StaticDioramaEnvironment />
 
+      {/* Live Light 1/3: Smooth sky/floor hemisphere fill for dynamic movable props */}
       <hemisphereLight
         ref={hemiLightRef}
         color={mountPreset.hemiSky}
@@ -345,7 +282,7 @@ export const LightingRig = memo(function LightingRig({
         position={[roomCenter[0], 0.9, roomCenter[2]]}
       />
 
-      {/* Primary sun/moon light streaming physically through the North window */}
+      {/* Live Light 2/3: Single window-aligned sun/moon shadow caster */}
       <directionalLight
         ref={dirLightRef}
         castShadow
@@ -356,8 +293,8 @@ export const LightingRig = memo(function LightingRig({
           mountPreset.keyPosition[1],
           mountPreset.keyPosition[2],
         ]}
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={shadowMapSize}
+        shadow-mapSize-height={shadowMapSize}
         shadow-camera-near={1.0}
         shadow-camera-far={20}
         shadow-camera-left={-shadowExtent}
@@ -368,53 +305,13 @@ export const LightingRig = memo(function LightingRig({
         shadow-normalBias={0.026}
       />
 
-      {/* Soft non-shadow front readability lift aimed at room center */}
-      <directionalLight
-        ref={fillLightRef}
-        color={mountPreset.fillColor}
-        intensity={mountPreset.fillIntensity * mountMult.hemiOpenMult}
-        position={[
-          mountPreset.fillPosition[0],
-          mountPreset.fillPosition[1],
-          mountPreset.fillPosition[2],
-        ]}
-      />
-
-      {/* Window portal sky-bounce light that surges warmly when boards are pried off */}
-      <pointLight
-        ref={windowBounceRef}
-        position={[winPos[0], winPos[1], winPos[2]]}
-        color={mountPreset.windowBounceColor}
-        intensity={mountPreset.windowBounceIntensity * mountMult.windowBounceMult}
-        distance={5.6}
-        decay={2}
-      />
-
-      {/* Soft warm interior volume fill */}
-      <pointLight
-        ref={roomBounceRef}
-        position={[roomCenter[0], 2.15, roomCenter[2] + 0.15]}
-        color={mountPreset.bounceLightColor}
-        intensity={mountPreset.bounceLightIntensity * mountMult.roomBounceMult}
-        distance={6.8}
-        decay={2}
-      />
-
-      {/* Fixed 2-slot practical lamp/candle light pool (constant NUM_POINT_LIGHTS -> zero shader stalls) */}
+      {/* Live Light 3/3: Constant-count pooled practical lamp/candle emitter */}
       <pointLight
         ref={practicalLight0Ref}
         position={[roomCenter[0], 1.2, roomCenter[2]]}
         color="#FFBC66"
         intensity={0}
-        distance={4.8}
-        decay={2}
-      />
-      <pointLight
-        ref={practicalLight1Ref}
-        position={[roomCenter[0], 1.2, roomCenter[2]]}
-        color="#FFBC66"
-        intensity={0}
-        distance={4.4}
+        distance={5.2}
         decay={2}
       />
     </>

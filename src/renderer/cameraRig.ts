@@ -39,12 +39,6 @@ export function computeDioramaCameraFraming(
 
   const maxSpan = Math.max(roomWidth, roomDepth);
   const roomScale = maxSpan / 4.0;
-  const targetY = Math.min(1.0, wallHeight * 0.45);
-  const defaultTarget: readonly [number, number, number] = [
-    roomWidth * 0.5,
-    targetY,
-    roomDepth * 0.5,
-  ];
 
   // Gently widen FOV on portrait screens without introducing fisheye distortion.
   const portraitFactor = Math.max(0, Math.min(1, (1.0 - aspect) / 0.55));
@@ -52,8 +46,16 @@ export function computeDioramaCameraFraming(
     BASE_LANDSCAPE_FOV_DEG +
     portraitFactor * (MAX_PORTRAIT_FOV_DEG - BASE_LANDSCAPE_FOV_DEG);
 
+  // Subtle vertical framing lift on 360x800 portrait to balance taller top HUD vs compact tool dock.
+  const targetY = Math.min(1.0, wallHeight * 0.45) - portraitFactor * 0.08;
+  const defaultTarget: readonly [number, number, number] = [
+    roomWidth * 0.5,
+    targetY,
+    roomDepth * 0.5,
+  ];
+
   const baseDistance = BASE_LANDSCAPE_DISTANCE_4M * roomScale;
-  const desiredHalfWidth = maxSpan * 0.65;
+  const desiredHalfWidth = maxSpan * 0.635;
   const halfFovRad = THREE.MathUtils.degToRad(fov * 0.5);
   const tanHalfHfov = Math.tan(halfFovRad) * aspect;
   const horizontalFitDistance =
@@ -118,6 +120,62 @@ export function clampOrbitTargetWithCamera(
   cameraPosition.y += dy;
   cameraPosition.z += dz;
   return true;
+}
+
+export interface InspectCameraFraming {
+  readonly target: readonly [number, number, number];
+  readonly position: readonly [number, number, number];
+  readonly minDistance: number;
+  readonly maxDistance: number;
+}
+
+/**
+ * Computes a close-up 360-degree hero inspection framing centered on a placed
+ * item's physical volume, angled gently at a 3/4 front vantage aligned with its
+ * facing rotation (`rotationDeg`) so micro-details read crisply on 360x800 mobile.
+ */
+export function computeInspectCameraFraming(
+  worldCenterX: number,
+  baseY: number,
+  worldCenterZ: number,
+  widthMeters: number,
+  heightMeters: number,
+  depthMeters: number,
+  rotationDeg: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  fovDeg: number,
+): InspectCameraFraming {
+  const safeW = Math.max(0.14, widthMeters);
+  const safeH = Math.max(0.14, heightMeters);
+  const safeD = Math.max(0.14, depthMeters);
+  const radius = 0.5 * Math.hypot(safeW, safeH, safeD);
+
+  const aspect = Math.max(0.3, viewportWidth / Math.max(1, viewportHeight));
+  const halfFovRad = THREE.MathUtils.degToRad(Math.max(20, fovDeg) * 0.5);
+  const tanV = Math.tan(halfFovRad);
+  const tanH = tanV * aspect;
+  const limitingTan = Math.min(tanV, tanH);
+
+  // Fill ~52% of the narrowest viewport axis comfortably without clipping HUD bars
+  const idealDistance = (radius / Math.max(0.14, limitingTan)) * 1.42;
+  const distance = Math.max(0.56, Math.min(3.1, idealDistance));
+
+  const targetY = baseY + safeH * 0.52;
+  // Front-facing 3/4 azimuth offset relative to entity rotation (+Z is entity front)
+  const azimuth = THREE.MathUtils.degToRad(rotationDeg) + 0.52;
+  const elevation = 0.38; // ~22 degrees above horizontal
+  const horiz = Math.cos(elevation) * distance;
+  const posX = worldCenterX + Math.sin(azimuth) * horiz;
+  const posY = Math.max(0.28, targetY + Math.sin(elevation) * distance);
+  const posZ = worldCenterZ + Math.cos(azimuth) * horiz;
+
+  return {
+    target: [worldCenterX, targetY, worldCenterZ],
+    position: [posX, posY, posZ],
+    minDistance: Math.max(0.32, radius * 1.25),
+    maxDistance: Math.max(2.2, distance * 2.1),
+  };
 }
 
 /**
