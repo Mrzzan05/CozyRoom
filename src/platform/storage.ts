@@ -644,6 +644,61 @@ export async function readNativePreferenceFlag(
 }
 
 /**
+ * Lightweight persisted string preference helper (used by quality tier & audio mix),
+ * mirrored seamlessly between localStorage and native `@capacitor/preferences`.
+ */
+export function readPreferenceString(
+  key: string,
+  defaultValue: string,
+  storageOverride?: Storage | null,
+): string {
+  const storage =
+    storageOverride !== undefined ? storageOverride : getSafeLocalStorage();
+  if (!storage) {
+    return defaultValue;
+  }
+  try {
+    const val = storage.getItem(key);
+    return val !== null && val.length > 0 ? val : defaultValue;
+  } catch {
+    return defaultValue;
+  }
+}
+
+export function writePreferenceString(
+  key: string,
+  value: string,
+  storageOverride?: Storage | null,
+): void {
+  const storage =
+    storageOverride !== undefined ? storageOverride : getSafeLocalStorage();
+  if (storage) {
+    try {
+      storage.setItem(key, value);
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }
+  if (hasNativePreferences()) {
+    void Preferences.set({ key, value }).catch(() => undefined);
+  }
+}
+
+export async function readNativePreferenceString(
+  key: string,
+): Promise<string | null> {
+  if (!hasNativePreferences()) {
+    return null;
+  }
+  try {
+    const { value } = await Preferences.get({ key });
+    return value !== null && value.length > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Resets module-level storage cache so unit tests run with full isolation.
  */
 export function resetStorageCacheForTesting(): void {

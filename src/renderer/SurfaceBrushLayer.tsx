@@ -34,11 +34,83 @@ const HIT_OFFSET_METERS = 0.009;
 const WALL_RETICLE_OFFSET_METERS = 0.017;
 // Floor reticle clears woven rug top (0.026m) so the sponge indicator never vanishes under rugs.
 const FLOOR_RETICLE_OFFSET_METERS = 0.032;
+const MAX_WET_TRAIL_DECALS = 48;
+const WET_TRAIL_LIFETIME_SEC = 2.6;
+const WET_TRAIL_Y = 0.0055;
 const NO_RAYCAST = () => false;
+
+// Reusable scratch transform object for wet floor trail instancing (ZERO allocations in useFrame).
+const scratchWetDummy = new THREE.Object3D();
+
+interface WetDecalSlot {
+  active: boolean;
+  age: number;
+  x: number;
+  z: number;
+  headingRad: number;
+  baseLength: number;
+  baseWidth: number;
+}
+
+function createEmptyWetPool(): WetDecalSlot[] {
+  return Array.from({ length: MAX_WET_TRAIL_DECALS }, () => ({
+    active: false,
+    age: 0,
+    x: 0,
+    z: 0,
+    headingRad: 0,
+    baseLength: 0.28,
+    baseWidth: 0.2,
+  }));
+}
+
+function createWetSheenTexture(): THREE.CanvasTexture {
+  const size = 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(
+      size * 0.5,
+      size * 0.5,
+      size * 0.06,
+      size * 0.5,
+      size * 0.5,
+      size * 0.5,
+    );
+    grad.addColorStop(0, 'rgba(255, 250, 236, 0.72)');
+    grad.addColorStop(0.5, 'rgba(235, 246, 255, 0.36)');
+    grad.addColorStop(0.82, 'rgba(220, 238, 252, 0.12)');
+    grad.addColorStop(1, 'rgba(220, 238, 252, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Shortest signed angular delta in [-PI, +PI] for smooth directional mop rotation.
+ */
+function shortestAngleDelta(fromRad: number, toRad: number): number {
+  let diff = ((toRad - fromRad + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) {
+    diff += Math.PI * 2;
+  }
+  return diff;
+}
 
 interface SurfaceBrushLayerProps {
   readonly room: RoomDefinition;
   readonly touchArbitrator: TouchArbitrator;
+  readonly wetTrailMaxDecals?: number;
+  readonly reducedMotion?: boolean;
+  readonly onActiveInteraction?: () => void;
 }
 
 interface ActiveStrokeState {
@@ -234,6 +306,9 @@ function SurfaceHintBeacon({
 export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
   room,
   touchArbitrator,
+  wetTrailMaxDecals = MAX_WET_TRAIL_DECALS,
+  reducedMotion = false,
+  onActiveInteraction,
 }: SurfaceBrushLayerProps) {
   const activeTool = useGameStore((s) => s.session.activeTool);
   const activePaintColor = useGameStore((s) => s.session.activePaintColor);
@@ -241,6 +316,7 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
   const maskVersions = useGameStore((s) => s.maskVersions);
   const hintActiveUntilMs = useGameStore((s) => s.hintActiveUntilMs);
   const isShowcaseMode = useGameStore((s) => s.isShowcaseMode);
+  const inspectedEntityId = useGameStore((s) => s.inspectedEntityId);
   const beginStroke = useGameStore((s) => s.beginStroke);
   const strokeSurface = useGameStore((s) => s.strokeSurface);
   const commitStroke = useGameStore((s) => s.commitStroke);
@@ -255,6 +331,76 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
   const toolAnimRef = useRef<THREE.Group>(null);
   const rollerCylinderRef = useRef<THREE.Mesh>(null);
   const reticleMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  // Live mop/roller kinematic refs + wet-floor trail instanced pool (ZERO per-frame allocations!)
+  const strokeMotionRef = useRef({
+    headingRad: 0,
+    targetHeadingRad: 0,
+    speed: 0,
+    lastWorldX: 0,
+    lastWorldY: 0,
+    lastWorldZ: 0,
+    lastMoveMs: 0,
+    lastWetX: -99,
+    lastWetZ: -99,
+    lastWetMs: 0,
+    initialized: false,
+  });
+  const wetMeshRef = useRef<THREE.InstancedMesh>(null);
+  const wetPoolRef = useRef<WetDecalSlot[] | null>(null);
+  if (wetPoolRef.current === null) {
+    wetPoolRef.current = createEmptyWetPool();
+  }
+  const wetCursorRef = useRef<number>(0);
+  const wetActiveCountRef = useRef<number>(0);
+  const wetTexture = useMemo(() => createWetSheenTexture(), []);
+
+  useEffect(() => {
+    const mesh = wetMeshRef.current;
+    if (mesh) {
+      scratchWetDummy.position.set(0, -10, 0);
+      scratchWetDummy.scale.set(0, 0, 0);
+      scratchWetDummy.updateMatrix();
+      for (let i = 0; i < MAX_WET_TRAIL_DECALS; i++) {
+        mesh.setMatrixAt(i, scratchWetDummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    return () => {
+      wetTexture.dispose();
+      if (wetTexture.image instanceof HTMLCanvasElement) {
+        wetTexture.image.width = 0;
+        wetTexture.image.height = 0;
+      }
+    };
+  }, [wetTexture]);
+
+  const spawnWetFloorDecal = (worldX: number, worldZ: number, headingRad: number, speed: number) => {
+    const pool = wetPoolRef.current;
+    const mesh = wetMeshRef.current;
+    if (!pool || !mesh) {
+      return;
+    }
+    const maxSlots = Math.max(8, Math.min(MAX_WET_TRAIL_DECALS, wetTrailMaxDecals));
+    const idx = wetCursorRef.current % maxSlots;
+    wetCursorRef.current++;
+    const slot = pool[idx];
+    if (!slot) {
+      return;
+    }
+    if (!slot.active) {
+      wetActiveCountRef.current++;
+    }
+    slot.active = true;
+    slot.age = 0;
+    slot.x = worldX;
+    slot.z = worldZ;
+    slot.headingRad = headingRad;
+    slot.baseLength = 0.28 + speed * 0.14;
+    slot.baseWidth = 0.21 + speed * 0.04;
+    mesh.visible = true;
+    onActiveInteraction?.();
+  };
 
   const roomWidth = room.gridWidth * room.cellSizeMeters;
   const roomDepth = room.gridDepth * room.cellSizeMeters;
@@ -467,10 +613,11 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
     selectEntity,
   ]);
 
-  // Hide reticle cleanly when switching away from brush tools or entering showcase mode.
+  // Hide reticle cleanly when switching away from brush tools, entering showcase or inspect mode.
   useEffect(() => {
     if (
       isShowcaseMode ||
+      inspectedEntityId !== null ||
       (activeTool !== 'mop_sponge' && activeTool !== 'paint_roller')
     ) {
       if (reticleRef.current) {
@@ -484,34 +631,109 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
       commitStroke();
     }
     touchArbitrator.unlockOrbit('brush');
-  }, [activeTool, isShowcaseMode, commitStroke, touchArbitrator]);
+  }, [activeTool, isShowcaseMode, inspectedEntityId, commitStroke, touchArbitrator]);
 
-  // Tactile 3D scrubbing/rolling micro-animation (zero allocations per frame).
+  // Tactile 3D scrubbing/rolling directional kinematics + fading wet floor trail (ZERO allocations!).
   useFrame(({ clock }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    const t = clock.elapsedTime;
+    const motion = strokeMotionRef.current;
+
+    // 1. Evaporate glistening wet floor trail decals smoothly over 2.6 seconds.
+    const wetMesh = wetMeshRef.current;
+    const wetPool = wetPoolRef.current;
+    if (wetMesh && wetPool && wetActiveCountRef.current > 0) {
+      let remaining = 0;
+      for (let i = 0; i < MAX_WET_TRAIL_DECALS; i++) {
+        const slot = wetPool[i];
+        if (!slot || !slot.active) {
+          continue;
+        }
+        slot.age += delta;
+        if (slot.age >= WET_TRAIL_LIFETIME_SEC) {
+          slot.active = false;
+          scratchWetDummy.position.set(0, -10, 0);
+          scratchWetDummy.scale.set(0, 0, 0);
+          scratchWetDummy.updateMatrix();
+          wetMesh.setMatrixAt(i, scratchWetDummy.matrix);
+          continue;
+        }
+        remaining++;
+        const progress = slot.age / WET_TRAIL_LIFETIME_SEC;
+        // Quick spread-in then gentle evaporation shrink so the wet sheen dries organically.
+        const env =
+          progress < 0.08
+            ? 0.55 + (progress / 0.08) * 0.45
+            : Math.pow(1 - (progress - 0.08) / 0.92, 1.35);
+        scratchWetDummy.position.set(slot.x, WET_TRAIL_Y, slot.z);
+        scratchWetDummy.rotation.set(-Math.PI / 2, 0, slot.headingRad);
+        scratchWetDummy.scale.set(
+          Math.max(0.001, slot.baseLength * (0.65 + 0.35 * env)),
+          Math.max(0.001, slot.baseWidth * env),
+          1,
+        );
+        scratchWetDummy.updateMatrix();
+        wetMesh.setMatrixAt(i, scratchWetDummy.matrix);
+      }
+      wetActiveCountRef.current = remaining;
+      wetMesh.instanceMatrix.needsUpdate = true;
+      if (remaining === 0) {
+        wetMesh.visible = false;
+      }
+    }
+
+    // 2. Animate sponge / paint roller head with directional rotation, velocity tilt, and contact squash.
     const toolGroup = toolAnimRef.current;
     if (!toolGroup || !reticleRef.current?.visible) {
       return;
     }
     const isActive =
       activeStrokeRef.current !== null || pendingStrokeRef.current !== null;
-    const t = clock.elapsedTime;
-    const delta = Math.min(rawDelta, 0.05);
+
+    // Smoothly decay velocity when finger pauses & align heading along shortest angular arc
+    motion.speed *= Math.exp(-delta * 9.5);
+    const angleDiff = shortestAngleDelta(motion.headingRad, motion.targetHeadingRad);
+    motion.headingRad += angleDiff * Math.min(1, delta * 16);
+
+    const motionScale = reducedMotion ? 0.3 : 1.0;
 
     if (activeTool === 'mop_sponge') {
-      const targetZ = isActive ? 0.032 : 0.09;
+      const targetZ = isActive ? 0.028 : 0.088;
       toolGroup.position.z +=
-        (targetZ - toolGroup.position.z) * Math.min(1, delta * 18);
-      toolGroup.rotation.z = isActive
-        ? Math.sin(t * 22) * 0.22
-        : Math.sin(t * 2.5) * 0.05;
-      toolGroup.position.x = isActive ? Math.cos(t * 22) * 0.025 : 0;
+        (targetZ - toolGroup.position.z) * Math.min(1, delta * 20);
+
+      // Rotate sponge with drag direction + subtle rhythmic scrub sway
+      const scrubWiggle = isActive
+        ? Math.sin(t * 20) * (0.09 + motion.speed * 0.12) * motionScale
+        : Math.sin(t * 2.5) * 0.04 * motionScale;
+      toolGroup.rotation.z = motion.headingRad + scrubWiggle;
+
+      // Velocity-proportional forward tilt + tactile press squash on contact
+      const targetTiltX = isActive
+        ? Math.min(0.32, (0.08 + motion.speed * 0.24) * motionScale)
+        : 0;
+      toolGroup.rotation.x +=
+        (targetTiltX - toolGroup.rotation.x) * Math.min(1, delta * 14);
+      toolGroup.position.x = isActive
+        ? Math.cos(t * 20) * 0.016 * motionScale
+        : 0;
+
+      const squashZ = isActive ? 1 - 0.14 * motionScale : 1;
+      const spreadXY = isActive ? 1 + 0.06 * motionScale : 1;
+      toolGroup.scale.x += (spreadXY - toolGroup.scale.x) * Math.min(1, delta * 18);
+      toolGroup.scale.y += (spreadXY - toolGroup.scale.y) * Math.min(1, delta * 18);
+      toolGroup.scale.z += (squashZ - toolGroup.scale.z) * Math.min(1, delta * 18);
     } else if (activeTool === 'paint_roller') {
-      const targetZ = isActive ? 0.035 : 0.095;
+      const targetZ = isActive ? 0.034 : 0.094;
       toolGroup.position.z +=
         (targetZ - toolGroup.position.z) * Math.min(1, delta * 18);
-      toolGroup.rotation.z = isActive ? Math.sin(t * 10) * 0.06 : 0;
+      toolGroup.rotation.x = 0;
+      toolGroup.rotation.z = isActive
+        ? Math.sin(t * 10) * 0.06 * motionScale
+        : 0;
+      toolGroup.scale.set(1, 1, 1);
       if (rollerCylinderRef.current && isActive) {
-        rollerCylinderRef.current.rotation.x += delta * 14;
+        rollerCylinderRef.current.rotation.x += delta * (10 + motion.speed * 12);
       }
     }
   });
@@ -560,6 +782,7 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
   ) => {
     if (
       isShowcaseMode ||
+      inspectedEntityId !== null ||
       activeTool === 'orbit' ||
       touchArbitrator.activePointerCount >= 2 ||
       (e.pointerType === 'mouse' && e.button !== 0)
@@ -627,6 +850,15 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
 
     positionReticle(surfaceId, u, v, reticleColor);
 
+    const motion = strokeMotionRef.current;
+    motion.lastWorldX = e.point.x;
+    motion.lastWorldY = e.point.y;
+    motion.lastWorldZ = e.point.z;
+    motion.lastMoveMs = Date.now();
+    motion.speed = 0.25;
+    motion.initialized = true;
+    onActiveInteraction?.();
+
     if (e.pointerType === 'mouse') {
       beginStroke();
       activeStrokeRef.current = {
@@ -636,16 +868,25 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
         lastU: u,
         lastV: v,
       };
-      strokeSurface({
-        tool: activeTool,
-        surfaceId,
-        fromU: u,
-        fromV: v,
-        toU: u,
-        toV: v,
-        radiusUv,
-        radiusMeters,
-      });
+      if (activeTool === 'mop_sponge' && surfaceId === 'floor') {
+        spawnWetFloorDecal(e.point.x, e.point.z, motion.headingRad, 0.3);
+        motion.lastWetX = e.point.x;
+        motion.lastWetZ = e.point.z;
+        motion.lastWetMs = motion.lastMoveMs;
+      }
+      strokeSurface(
+        {
+          tool: activeTool,
+          surfaceId,
+          fromU: u,
+          fromV: v,
+          toU: u,
+          toV: v,
+          radiusUv,
+          radiusMeters,
+        },
+        { speed: 0.3, worldPoint: [e.point.x, e.point.y, e.point.z] },
+      );
     } else {
       // Touch disambiguation: defer core mutation until 1-finger movement >= STROKE_CONFIRM_PX
       // or clean tap release so starting a 2-finger pinch never leaves an accidental dot!
@@ -668,7 +909,7 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
     surfaceId: SurfaceId,
     e: ThreeEvent<PointerEvent>,
   ) => {
-    if (isShowcaseMode) {
+    if (isShowcaseMode || inspectedEntityId !== null) {
       return;
     }
     if (activeTool !== 'mop_sponge' && activeTool !== 'paint_roller') {
@@ -705,6 +946,34 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
       activeTool === 'mop_sponge' ? '#FEF3C7' : activePaintColor;
     positionReticle(surfaceId, u, v, reticleColor);
 
+    // Update live directional heading & velocity for tactile mop rotation, tilt & pitch-mapped audio.
+    const motion = strokeMotionRef.current;
+    const nowMs = Date.now();
+    let normSpeed = motion.speed;
+    if (motion.initialized) {
+      const dx = e.point.x - motion.lastWorldX;
+      const dy = e.point.y - motion.lastWorldY;
+      const dz = e.point.z - motion.lastWorldZ;
+      const dist = Math.hypot(dx, dy, dz);
+      const dtSec = Math.max(0.01, (nowMs - motion.lastMoveMs) / 1000);
+      if (dist > 0.005) {
+        if (surfaceId === 'floor') {
+          // Floor plane rotated [-PI/2, 0, 0] -> local +X = world +X, local +Y = world -Z
+          motion.targetHeadingRad = Math.atan2(-dz, dx);
+        } else {
+          motion.targetHeadingRad = Math.atan2(dy, Math.hypot(dx, dz));
+        }
+        const instantSpeed = Math.min(1, dist / dtSec / 2.1);
+        motion.speed = motion.speed * 0.45 + instantSpeed * 0.55;
+        normSpeed = motion.speed;
+      }
+    }
+    motion.lastWorldX = e.point.x;
+    motion.lastWorldY = e.point.y;
+    motion.lastWorldZ = e.point.z;
+    motion.lastMoveMs = nowMs;
+    motion.initialized = true;
+
     if (isPendingMatch) {
       e.stopPropagation();
       const movedPx = Math.hypot(
@@ -723,16 +992,25 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
         lastU: u,
         lastV: v,
       };
-      strokeSurface({
-        tool: pending.tool,
-        surfaceId: pending.surfaceId,
-        fromU: pending.startU,
-        fromV: pending.startV,
-        toU: u,
-        toV: v,
-        radiusUv: pending.radiusUv,
-        radiusMeters: pending.radiusMeters,
-      });
+      if (pending.tool === 'mop_sponge' && surfaceId === 'floor') {
+        spawnWetFloorDecal(e.point.x, e.point.z, motion.targetHeadingRad, normSpeed);
+        motion.lastWetX = e.point.x;
+        motion.lastWetZ = e.point.z;
+        motion.lastWetMs = nowMs;
+      }
+      strokeSurface(
+        {
+          tool: pending.tool,
+          surfaceId: pending.surfaceId,
+          fromU: pending.startU,
+          fromV: pending.startV,
+          toU: u,
+          toV: v,
+          radiusUv: pending.radiusUv,
+          radiusMeters: pending.radiusMeters,
+        },
+        { speed: normSpeed, worldPoint: [e.point.x, e.point.y, e.point.z] },
+      );
       return;
     }
 
@@ -741,6 +1019,7 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
     }
 
     e.stopPropagation();
+    onActiveInteraction?.();
 
     const radiusMeters =
       active.tool === 'mop_sponge' ? MOP_RADIUS_METERS : ROLLER_RADIUS_METERS;
@@ -752,16 +1031,33 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
     );
     const radiusUv = radiusMeters / Math.max(0.01, maxSpan);
 
-    strokeSurface({
-      tool: active.tool,
-      surfaceId,
-      fromU: active.lastU,
-      fromV: active.lastV,
-      toU: u,
-      toV: v,
-      radiusUv,
-      radiusMeters,
-    });
+    // Drop glistening fading wet floor trail ovals along active mop strokes
+    if (active.tool === 'mop_sponge' && surfaceId === 'floor') {
+      const wetDist = Math.hypot(
+        e.point.x - motion.lastWetX,
+        e.point.z - motion.lastWetZ,
+      );
+      if (wetDist >= 0.085 || nowMs - motion.lastWetMs >= 80) {
+        spawnWetFloorDecal(e.point.x, e.point.z, motion.targetHeadingRad, normSpeed);
+        motion.lastWetX = e.point.x;
+        motion.lastWetZ = e.point.z;
+        motion.lastWetMs = nowMs;
+      }
+    }
+
+    strokeSurface(
+      {
+        tool: active.tool,
+        surfaceId,
+        fromU: active.lastU,
+        fromV: active.lastV,
+        toU: u,
+        toV: v,
+        radiusUv,
+        radiusMeters,
+      },
+      { speed: normSpeed, worldPoint: [e.point.x, e.point.y, e.point.z] },
+    );
     active.lastU = u;
     active.lastV = v;
   };
@@ -931,6 +1227,29 @@ export const SurfaceBrushLayer = memo(function SurfaceBrushLayer({
             </mesh>
           ) : null,
         )}
+
+      {/* Single-draw-call glistening wet floor sheen trail fading softly over 2.6s */}
+      <instancedMesh
+        ref={wetMeshRef}
+        visible={false}
+        args={[undefined, undefined, MAX_WET_TRAIL_DECALS]}
+        frustumCulled={false}
+        raycast={NO_RAYCAST}
+      >
+        <planeGeometry args={[1, 1]} />
+        <meshStandardMaterial
+          map={wetTexture}
+          color="#FFF9EE"
+          transparent
+          opacity={0.44}
+          roughness={0.08}
+          metalness={0.08}
+          depthWrite={false}
+          polygonOffset
+          polygonOffsetFactor={-2}
+          polygonOffsetUnits={-2}
+        />
+      </instancedMesh>
 
       {/* Crisp floating 3D brush reticle + animated tactile sponge/roller head (non-raycastable) */}
       <group ref={reticleRef} visible={false}>

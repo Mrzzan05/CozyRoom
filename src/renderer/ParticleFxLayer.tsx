@@ -31,6 +31,8 @@ const BURST_PALETTES: Readonly<Record<FxBurst['kind'], readonly string[]>> = {
   wood_pry: ['#9C6B40', '#7D512D', '#C59B6D'],
   box_unpack: ['#FDE68A', '#FBBF24', '#FDBA74', '#FEF3C7'],
   place_puff: ['#FFF8E7', '#F2E5CF', '#E4D2B5'],
+  soap_suds: ['#FFFFFF', '#ECFEFF', '#E0F2FE', '#F8FAFC'],
+  paint_splatter: ['#FFFBEB', '#F5EFE6', '#FDE68A'],
   zone_sparkle: ['#FEF08A', '#FDE047', '#FFFFFF', '#A7F3D0'],
   room_celebrate: ['#FDE047', '#F9A8D4', '#86EFAC', '#93C5FD', '#FDBA74'],
 };
@@ -58,7 +60,13 @@ function createEmptyPool(): ParticleSlot[] {
  * Lightweight single-draw-call InstancedMesh particle pool (<= 120 particles)
  * driven by transient `fxQueue` bursts from the Zustand bridge.
  */
-export const ParticleFxLayer = memo(function ParticleFxLayer() {
+export const ParticleFxLayer = memo(function ParticleFxLayer({
+  particleMultiplier = 1,
+  reducedMotion = false,
+}: {
+  readonly particleMultiplier?: number;
+  readonly reducedMotion?: boolean;
+}) {
   const fxQueue = useGameStore((s) => s.fxQueue);
   const consumeFxBursts = useGameStore((s) => s.consumeFxBursts);
 
@@ -109,16 +117,23 @@ export const ParticleFxLayer = memo(function ParticleFxLayer() {
       highestId = Math.max(highestId, burst.id);
 
       const palette = BURST_PALETTES[burst.kind];
-      const count =
+      const baseCount =
         burst.kind === 'room_celebrate'
           ? 34
           : burst.kind === 'zone_sparkle'
             ? 20
             : burst.kind === 'box_unpack'
               ? 18
-              : burst.kind === 'place_puff'
-                ? 8
-                : 12;
+              : burst.kind === 'soap_suds'
+                ? 6
+                : burst.kind === 'paint_splatter'
+                  ? 5
+                  : burst.kind === 'place_puff'
+                    ? 8
+                    : 12;
+      const scaleMult =
+        Math.max(0.25, particleMultiplier) * (reducedMotion ? 0.45 : 1);
+      const count = Math.max(2, Math.round(baseCount * scaleMult));
 
       for (let i = 0; i < count; i++) {
         const slotIndex = cursorRef.current % MAX_PARTICLES;
@@ -136,7 +151,11 @@ export const ParticleFxLayer = memo(function ParticleFxLayer() {
             ? 1.55
             : burst.kind === 'wood_pry'
               ? 1.25
-              : 0.95;
+              : burst.kind === 'soap_suds'
+                ? 0.42
+                : burst.kind === 'paint_splatter'
+                  ? 0.65
+                  : 0.95;
         const radial = speedBase * (0.35 + ring * 0.65);
 
         if (!slot.active) {
@@ -147,39 +166,56 @@ export const ParticleFxLayer = memo(function ParticleFxLayer() {
         slot.lifetime =
           burst.kind === 'room_celebrate'
             ? 1.45 + (i % 4) * 0.14
-            : 0.65 + (i % 4) * 0.1;
+            : burst.kind === 'soap_suds'
+              ? 0.72 + (i % 3) * 0.14
+              : burst.kind === 'paint_splatter'
+                ? 0.38 + (i % 3) * 0.08
+                : 0.65 + (i % 4) * 0.1;
 
-        slot.x = burst.position[0] + Math.cos(angle) * 0.08;
-        slot.y = burst.position[1] + (i % 3) * 0.04;
-        slot.z = burst.position[2] + Math.sin(angle) * 0.08;
+        slot.x = burst.position[0] + Math.cos(angle) * (burst.kind === 'soap_suds' ? 0.12 : 0.08);
+        slot.y = burst.position[1] + (i % 3) * 0.03;
+        slot.z = burst.position[2] + Math.sin(angle) * (burst.kind === 'soap_suds' ? 0.12 : 0.08);
 
         slot.vx = Math.cos(angle) * radial;
         slot.vz = Math.sin(angle) * radial;
         slot.vy =
-          burst.kind === 'zone_sparkle'
-            ? 0.8 + ring * 0.9
-            : burst.kind === 'room_celebrate'
-              ? 1.8 + ring * 1.4
-              : 0.9 + ring * 0.8;
+          burst.kind === 'soap_suds'
+            ? 0.34 + ring * 0.35
+            : burst.kind === 'paint_splatter'
+              ? 0.42 + ring * 0.38
+              : burst.kind === 'zone_sparkle'
+                ? 0.8 + ring * 0.9
+                : burst.kind === 'room_celebrate'
+                  ? 1.8 + ring * 1.4
+                  : 0.9 + ring * 0.8;
 
         slot.gravity =
-          burst.kind === 'zone_sparkle'
-            ? -0.35
-            : burst.kind === 'trash_pop'
-              ? -1.4
-              : -3.2;
+          burst.kind === 'soap_suds'
+            ? -0.22
+            : burst.kind === 'paint_splatter'
+              ? -2.8
+              : burst.kind === 'zone_sparkle'
+                ? -0.35
+                : burst.kind === 'trash_pop'
+                  ? -1.4
+                  : -3.2;
 
         slot.baseScale =
-          burst.kind === 'wood_pry'
-            ? 0.048
-            : burst.kind === 'room_celebrate'
-              ? 0.055
-              : 0.042;
-        slot.spinSpeed = 3.5 + (i % 5) * 1.1;
+          burst.kind === 'soap_suds'
+            ? 0.028 + (i % 3) * 0.009
+            : burst.kind === 'paint_splatter'
+              ? 0.018 + (i % 2) * 0.007
+              : burst.kind === 'wood_pry'
+                ? 0.048
+                : burst.kind === 'room_celebrate'
+                  ? 0.055
+                  : 0.042;
+        slot.spinSpeed = burst.kind === 'soap_suds' ? 1.4 : 3.5 + (i % 5) * 1.1;
         slot.rotX = angle;
         slot.rotY = angle * 0.6;
 
-        const colorHex = palette[i % palette.length] ?? '#FFFBEB';
+        const colorHex =
+          burst.colorHex ?? palette[i % palette.length] ?? '#FFFBEB';
         scratchColor.set(colorHex);
         mesh.setColorAt(slotIndex, scratchColor);
         colorChanged = true;
@@ -197,7 +233,7 @@ export const ParticleFxLayer = memo(function ParticleFxLayer() {
       lastConsumedIdRef.current = highestId;
       consumeFxBursts(highestId);
     }
-  }, [fxQueue, consumeFxBursts]);
+  }, [fxQueue, consumeFxBursts, particleMultiplier, reducedMotion]);
 
   useFrame((_, rawDelta) => {
     const mesh = meshRef.current;

@@ -45,9 +45,11 @@ import {
   type ToolId,
 } from '../core';
 import {
+  INITIAL_PERF_METRICS,
   backupIncompatibleRoomSave,
   captureCozySnapshot,
   clearPlayerSave,
+  getAudioMix,
   getCachedPlayerSave,
   hapticHeavy,
   hapticPop,
@@ -58,19 +60,34 @@ import {
   hydrateAudioPreference,
   hydrateHapticsPreference,
   hydrateNativePlayerSave,
+  hydratePerfHudPreference,
+  hydrateQualityTierPreference,
+  hydrateReducedMotionPreference,
+  inferMaterialAudioFamily,
   isAudioMuted,
   isHapticsEnabled,
   loadPlayerSaveDetailed,
   playSfx,
+  readPerfHudPreference,
   readPreferenceFlag,
+  readQualityTierPreference,
+  readReducedMotionPreference,
   registerCanvasSnapshotCapturer,
   savePlayerSave,
   setAmbientMood,
   setAudioAppPaused,
+  setAudioMix,
   setAudioMuted,
   setHapticsEnabled,
+  setMusicProgressRatio,
   unlockCozyAudio,
+  writePerfHudPreference,
   writePreferenceFlag,
+  writeQualityTierPreference,
+  writeReducedMotionPreference,
+  type AudioMixSettings,
+  type PerfMetricsSnapshot,
+  type QualityTier,
   type SaveWriteResult,
 } from '../platform';
 
@@ -99,6 +116,8 @@ export type FxBurstKind =
   | 'wood_pry'
   | 'box_unpack'
   | 'place_puff'
+  | 'soap_suds'
+  | 'paint_splatter'
   | 'zone_sparkle'
   | 'room_celebrate';
 
@@ -107,7 +126,13 @@ export interface FxBurst {
   readonly kind: FxBurstKind;
   readonly position: readonly [number, number, number];
   readonly zoneId?: string;
+  readonly colorHex?: string;
   readonly createdAtMs: number;
+}
+
+export interface StrokeFeedbackOptions {
+  readonly speed?: number;
+  readonly worldPoint?: readonly [number, number, number];
 }
 
 export interface GameStoreState {
@@ -119,8 +144,10 @@ export interface GameStoreState {
   maskVersions: Readonly<Record<string, number>>;
   roomCompletionMap: Readonly<Record<string, number>>;
 
-  // Lightweight UI, audio & renderer interaction state
+  // Lightweight UI, audio, performance & renderer interaction state
   selectedEntityId: string | null;
+  inspectedEntityId: string | null;
+  inspectAutoSpin: boolean;
   isOrbitLocked: boolean;
   activeNoteId: string | null;
   showCompletionBanner: boolean;
@@ -133,7 +160,12 @@ export interface GameStoreState {
   isShowcaseMode: boolean;
   toast: HudToast | null;
   audioMuted: boolean;
+  audioMix: AudioMixSettings;
   hapticsEnabled: boolean;
+  qualityTier: QualityTier;
+  reducedMotion: boolean;
+  showPerfHud: boolean;
+  perfStats: PerfMetricsSnapshot;
   toolTipDismissed: boolean;
   storageWarning: string | null;
   isAppActive: boolean;
@@ -146,6 +178,7 @@ export interface GameStoreState {
   // Core-backed dispatch & tool actions
   applyAction: (
     runner: (session: RoomSessionState) => ActionResult,
+    strokeFeedback?: StrokeFeedbackOptions,
   ) => ActionResult;
   selectTool: (toolId: ToolId) => void;
   setMood: (mood: LightingMood) => void;
@@ -161,15 +194,21 @@ export interface GameStoreState {
     consumeFromStash?: boolean,
   ) => ActionResult;
   beginStroke: () => void;
-  strokeSurface: (input: SurfaceToolStrokeInput) => ActionResult;
+  strokeSurface: (
+    input: SurfaceToolStrokeInput,
+    feedback?: StrokeFeedbackOptions,
+  ) => ActionResult;
   commitStroke: () => void;
   undo: () => void;
   redo: () => void;
   resetRoom: () => void;
   switchRoom: (roomId: string) => void;
 
-  // UI, Audio & Lifecycle helpers
+  // UI, Audio, Performance, Inspect & Lifecycle helpers
   selectEntity: (instanceId: string | null) => void;
+  openInspectMode: (instanceId: string) => void;
+  closeInspectMode: () => void;
+  toggleInspectAutoSpin: () => void;
   setOrbitLocked: (locked: boolean) => void;
   openNote: (noteId: string | null) => void;
   dismissCompletionBanner: () => void;
@@ -187,7 +226,12 @@ export interface GameStoreState {
   recenterCamera: () => void;
   capturePhotoSnapshot: () => Promise<boolean>;
   toggleAudioMuted: () => void;
+  setAudioMixVolume: (channel: keyof AudioMixSettings, value: number) => void;
   toggleHapticsEnabled: () => void;
+  setQualityTier: (tier: QualityTier) => void;
+  toggleReducedMotion: () => void;
+  togglePerfHud: () => void;
+  updatePerfStats: (stats: PerfMetricsSnapshot) => void;
   dismissToolTip: () => void;
   dismissStorageWarning: () => void;
   hydrateNativeState: () => Promise<void>;
@@ -442,6 +486,7 @@ function loadInitialBootstrap(): {
     existingSave,
   );
   setAmbientMood(session.activeMood);
+  setMusicProgressRatio(session.progress.completionPercent / 100);
 
   const unlockedCatalogIds =
     existingSave && existingSave.unlockedCatalogIds.length > 0
@@ -492,6 +537,9 @@ function persistSessionNow(session: RoomSessionState): SaveWriteResult {
 function dispatchAudioAndHaptics(
   events: readonly RoomDomainEvent[],
   room: RoomDefinition,
+  entitiesAfter: readonly RoomEntitySpawn[],
+  catalog: Readonly<Record<string, CatalogItem>>,
+  strokeSpeed?: number,
 ): void {
   for (const event of events) {
     switch (event.type) {
@@ -526,10 +574,19 @@ function dispatchAudioAndHaptics(
         hapticSuccess();
         break;
       case 'entity_moved':
-      case 'entity_placed':
-        playSfx('place_thud');
+      case 'entity_placed': {
+        const entity = entitiesAfter.find(
+          (e) => e.instanceId === event.instanceId,
+        );
+        const item = entity ? catalog[entity.catalogItemId] : undefined;
+        const material = inferMaterialAudioFamily(
+          item?.category,
+          item?.visual.shape,
+        );
+        playSfx('place_thud', { material });
         hapticPop();
         break;
+      }
       case 'entity_rotated':
         playSfx('rotate_click');
         hapticTap();
@@ -541,15 +598,15 @@ function dispatchAudioAndHaptics(
       case 'mask_updated': {
         const zone = room.cleanableZones.find((z) => z.id === event.zoneId);
         if (zone?.kind === 'wall_paint') {
-          playSfx('paint_roll');
+          playSfx('paint_roll', { speed: strokeSpeed });
         } else {
-          playSfx('scrub_tick');
+          playSfx('scrub_tick', { speed: strokeSpeed });
         }
         hapticSelection(BRUSH_HAPTIC_THROTTLE_MS);
         break;
       }
       case 'surface_repainted':
-        playSfx('paint_roll');
+        playSfx('paint_roll', { speed: strokeSpeed });
         hapticSelection(BRUSH_HAPTIC_THROTTLE_MS);
         break;
       case 'zone_completed':
@@ -582,6 +639,7 @@ export function createGameStore() {
   let hintExpirationTimer: ReturnType<typeof setTimeout> | null = null;
   let toastExpirationTimer: ReturnType<typeof setTimeout> | null = null;
   let lastRootBackMs = 0;
+  let lastStrokeFxMs = 0;
 
   const cancelPendingAutosave = (): void => {
     if (autosaveTimer !== null) {
@@ -649,6 +707,8 @@ export function createGameStore() {
       roomCompletionMap: bootstrap.completionMap,
 
       selectedEntityId: null,
+      inspectedEntityId: null,
+      inspectAutoSpin: false,
       isOrbitLocked: false,
       activeNoteId: null,
       showCompletionBanner: false,
@@ -661,7 +721,12 @@ export function createGameStore() {
       isShowcaseMode: false,
       toast: null,
       audioMuted: isAudioMuted(),
+      audioMix: getAudioMix(),
       hapticsEnabled: isHapticsEnabled(),
+      qualityTier: readQualityTierPreference(),
+      reducedMotion: readReducedMotionPreference(),
+      showPerfHud: readPerfHudPreference(),
+      perfStats: INITIAL_PERF_METRICS,
       toolTipDismissed: readPreferenceFlag(TOOL_TIP_DISMISSED_KEY, false),
       storageWarning: bootstrap.storageWarning,
       isAppActive: true,
@@ -671,7 +736,7 @@ export function createGameStore() {
       hintActiveUntilMs: 0,
       cameraResetNonce: 0,
 
-      applyAction: (runner) => {
+      applyAction: (runner, strokeFeedback) => {
         unlockCozyAudio();
         const current = get();
         const prevEntities = current.session.entities;
@@ -701,7 +766,14 @@ export function createGameStore() {
           result.events,
         );
 
-        dispatchAudioAndHaptics(result.events, current.roomDef);
+        dispatchAudioAndHaptics(
+          result.events,
+          current.roomDef,
+          result.state.entities,
+          current.catalog,
+          strokeFeedback?.speed,
+        );
+        setMusicProgressRatio(result.state.progress.completionPercent / 100);
 
         const nowMs = Date.now();
         const newBursts: FxBurst[] = [];
@@ -886,6 +958,37 @@ export function createGameStore() {
                 position: getZoneWorldCenter(event.zoneId, current.roomDef),
                 createdAtMs: nowMs,
               });
+              break;
+            }
+            case 'mask_updated': {
+              if (
+                strokeFeedback?.worldPoint &&
+                nowMs - lastStrokeFxMs >= 115
+              ) {
+                const zone = current.roomDef.cleanableZones.find(
+                  (z) => z.id === event.zoneId,
+                );
+                if (zone) {
+                  lastStrokeFxMs = nowMs;
+                  newBursts.push({
+                    id: nextFxId++,
+                    kind:
+                      zone.kind === 'wall_paint'
+                        ? 'paint_splatter'
+                        : 'soap_suds',
+                    position: [
+                      strokeFeedback.worldPoint[0],
+                      strokeFeedback.worldPoint[1] + 0.03,
+                      strokeFeedback.worldPoint[2],
+                    ],
+                    colorHex:
+                      zone.kind === 'wall_paint'
+                        ? result.state.activePaintColor
+                        : undefined,
+                    createdAtMs: nowMs,
+                  });
+                }
+              }
               break;
             }
             case 'note_unlocked': {
@@ -1122,8 +1225,11 @@ export function createGameStore() {
         }
       },
 
-      strokeSurface: (input) =>
-        get().applyAction((session) => applySurfaceToolStroke(session, input)),
+      strokeSurface: (input, feedback) =>
+        get().applyAction(
+          (session) => applySurfaceToolStroke(session, input),
+          feedback,
+        ),
 
       commitStroke: () => {
         const current = get().session;
@@ -1184,6 +1290,7 @@ export function createGameStore() {
         }
 
         setAmbientMood(freshSession.activeMood);
+        setMusicProgressRatio(0);
         playSfx('ui_tap');
         hapticPop();
 
@@ -1199,6 +1306,8 @@ export function createGameStore() {
             [current.roomDef.id]: 0,
           },
           selectedEntityId: null,
+          inspectedEntityId: null,
+          inspectAutoSpin: false,
           isOrbitLocked: false,
           activeNoteId: null,
           showCompletionBanner: false,
@@ -1254,6 +1363,7 @@ export function createGameStore() {
         recordWriteResult(writeResult);
 
         setAmbientMood(nextSession.activeMood);
+        setMusicProgressRatio(nextSession.progress.completionPercent / 100);
         playSfx('mood_switch');
         hapticTap();
 
@@ -1264,6 +1374,8 @@ export function createGameStore() {
           maskVersions: createInitialMaskVersions(nextRoom, 1),
           roomCompletionMap: buildRoomCompletionMap(latestSave, nextSession),
           selectedEntityId: null,
+          inspectedEntityId: null,
+          inspectAutoSpin: false,
           isOrbitLocked: false,
           activeNoteId: null,
           showCompletionBanner: false,
@@ -1294,6 +1406,43 @@ export function createGameStore() {
           hapticTap();
         }
         set({ selectedEntityId: instanceId });
+      },
+
+      openInspectMode: (instanceId) => {
+        const exists = get().session.entities.some(
+          (e) => e.instanceId === instanceId,
+        );
+        if (!exists) {
+          return;
+        }
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({
+          inspectedEntityId: instanceId,
+          inspectAutoSpin: false,
+          isChecklistOpen: false,
+          isSettingsOpen: false,
+          isDecorDrawerOpen: false,
+          isRoomSwitcherOpen: false,
+          isResetConfirmOpen: false,
+          isShowcaseMode: false,
+        });
+      },
+
+      closeInspectMode: () => {
+        if (get().inspectedEntityId === null) {
+          return;
+        }
+        playSfx('ui_tap');
+        hapticTap();
+        set({ inspectedEntityId: null, inspectAutoSpin: false });
+      },
+
+      toggleInspectAutoSpin: () => {
+        playSfx('ui_tap');
+        hapticTap();
+        set((state) => ({ inspectAutoSpin: !state.inspectAutoSpin }));
       },
 
       setOrbitLocked: (locked) => {
@@ -1526,6 +1675,14 @@ export function createGameStore() {
         set({ audioMuted: nextMuted });
       },
 
+      setAudioMixVolume: (channel, value) => {
+        const nextMix = setAudioMix({ [channel]: value });
+        if (!get().audioMuted && value > 0) {
+          unlockCozyAudio();
+        }
+        set({ audioMix: nextMix });
+      },
+
       toggleHapticsEnabled: () => {
         const nextEnabled = !get().hapticsEnabled;
         setHapticsEnabled(nextEnabled);
@@ -1535,6 +1692,36 @@ export function createGameStore() {
           hapticTap();
         }
         set({ hapticsEnabled: nextEnabled });
+      },
+
+      setQualityTier: (tier) => {
+        writeQualityTierPreference(tier);
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({ qualityTier: tier });
+      },
+
+      toggleReducedMotion: () => {
+        const next = !get().reducedMotion;
+        writeReducedMotionPreference(next);
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({ reducedMotion: next });
+      },
+
+      togglePerfHud: () => {
+        const next = !get().showPerfHud;
+        writePerfHudPreference(next);
+        unlockCozyAudio();
+        playSfx('ui_tap');
+        hapticTap();
+        set({ showPerfHud: next });
+      },
+
+      updatePerfStats: (stats) => {
+        set({ perfStats: stats });
       },
 
       dismissToolTip: () => {
@@ -1547,19 +1734,42 @@ export function createGameStore() {
       },
 
       hydrateNativeState: async () => {
-        const [nativeSaveResult, nativeMuted, nativeHaptics] =
-          await Promise.all([
-            hydrateNativePlayerSave(),
-            hydrateAudioPreference(),
-            hydrateHapticsPreference(),
-          ]);
+        const [
+          nativeSaveResult,
+          nativeMuted,
+          nativeHaptics,
+          nativeQuality,
+          nativeReducedMotion,
+          nativePerfHud,
+        ] = await Promise.all([
+          hydrateNativePlayerSave(),
+          hydrateAudioPreference(),
+          hydrateHapticsPreference(),
+          hydrateQualityTierPreference(),
+          hydrateReducedMotionPreference(),
+          hydratePerfHudPreference(),
+        ]);
 
-        if (nativeMuted !== null && nativeMuted !== get().audioMuted) {
-          set({ audioMuted: nativeMuted });
-        }
-        if (nativeHaptics !== null && nativeHaptics !== get().hapticsEnabled) {
-          set({ hapticsEnabled: nativeHaptics });
-        }
+        const latestMix = getAudioMix();
+        set({
+          audioMix: latestMix,
+          ...(nativeMuted !== null && nativeMuted !== get().audioMuted
+            ? { audioMuted: nativeMuted }
+            : {}),
+          ...(nativeHaptics !== null && nativeHaptics !== get().hapticsEnabled
+            ? { hapticsEnabled: nativeHaptics }
+            : {}),
+          ...(nativeQuality !== null && nativeQuality !== get().qualityTier
+            ? { qualityTier: nativeQuality }
+            : {}),
+          ...(nativeReducedMotion !== null &&
+          nativeReducedMotion !== get().reducedMotion
+            ? { reducedMotion: nativeReducedMotion }
+            : {}),
+          ...(nativePerfHud !== null && nativePerfHud !== get().showPerfHud
+            ? { showPerfHud: nativePerfHud }
+            : {}),
+        });
 
         if (nativeSaveResult?.save) {
           const save = nativeSaveResult.save;
@@ -1568,6 +1778,7 @@ export function createGameStore() {
           const { session: restored, hadIncompatibleSave } =
             createSessionForRoom(targetRoom, save);
           setAmbientMood(restored.activeMood);
+          setMusicProgressRatio(restored.progress.completionPercent / 100);
           set({
             roomDef: targetRoom,
             session: restored,
@@ -1578,6 +1789,8 @@ export function createGameStore() {
             maskVersions: createInitialMaskVersions(targetRoom, 1),
             roomCompletionMap: buildRoomCompletionMap(save, restored),
             selectedEntityId: null,
+            inspectedEntityId: null,
+            inspectAutoSpin: false,
             isOrbitLocked: false,
             storageWarning: hadIncompatibleSave
               ? 'A saved room could not be restored and was backed up before starting fresh.'
@@ -1652,6 +1865,10 @@ export function createGameStore() {
         }
         if (s.isShowcaseMode) {
           set({ isShowcaseMode: false });
+          return true;
+        }
+        if (s.inspectedEntityId !== null) {
+          set({ inspectedEntityId: null, inspectAutoSpin: false });
           return true;
         }
         if (s.selectedEntityId !== null) {
