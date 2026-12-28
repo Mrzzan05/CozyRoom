@@ -1,14 +1,16 @@
 import { useCallback, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
+import { getLocalizedRoomName, getUiCopy } from './i18n';
 import { useDialogAccessibility } from './useDialogAccessibility';
 
 /**
- * Accessible confirmation dialog preventing accidental one-tap room resets on mobile.
- * Auto-focuses the safe Cancel action and respects Escape / backdrop tap / Tab focus trap / Android Back.
+ * Accessible cream-paper confirmation dialog preventing accidental one-tap room
+ * resets on mobile. Auto-focuses the safe Keep Progress action.
  */
 export function ResetConfirmModal() {
   const isOpen = useGameStore((s) => s.isResetConfirmOpen);
-  const roomName = useGameStore((s) => s.roomDef.name);
+  const roomDef = useGameStore((s) => s.roomDef);
+  const locale = useGameStore((s) => s.locale);
   const setResetConfirmOpen = useGameStore((s) => s.setResetConfirmOpen);
   const resetRoom = useGameStore((s) => s.resetRoom);
 
@@ -24,10 +26,13 @@ export function ResetConfirmModal() {
     return null;
   }
 
+  const copy = getUiCopy(locale);
+  const localizedRoomName = getLocalizedRoomName(roomDef, locale);
+
   return (
     <div
       onClick={closeModal}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/55 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#1c120b]/60 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
@@ -36,11 +41,11 @@ export function ResetConfirmModal() {
         aria-labelledby="reset-confirm-title"
         aria-describedby="reset-confirm-desc"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto touch-pan-y rounded-3xl border border-white/15 bg-stone-950/92 p-5 text-stone-100 shadow-2xl shadow-black/50 backdrop-blur-xl"
+        className="nb-paper-sheet flex max-h-[88dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto touch-pan-y rounded-3xl p-5"
       >
         <div className="flex items-start gap-3">
           <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-400/15 text-amber-200"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#a94732]/35 bg-[#a94732]/12 text-[#8a2e1d]"
             aria-hidden="true"
           >
             <svg
@@ -59,16 +64,15 @@ export function ResetConfirmModal() {
           <div className="flex flex-col gap-1">
             <h2
               id="reset-confirm-title"
-              className="text-sm font-semibold tracking-wide text-amber-100"
+              className="font-serif text-base font-bold text-[#2c1f16]"
             >
-              Reset {roomName}?
+              {copy.resetTitle(localizedRoomName)}
             </h2>
             <p
               id="reset-confirm-desc"
-              className="text-xs leading-relaxed text-stone-200"
+              className="text-xs leading-relaxed text-[#5c4736]"
             >
-              This restores <strong>{roomName}</strong> back to its dusty
-              starting state. Your progress in other rooms stays safely saved.
+              {copy.resetBody(localizedRoomName)}
             </p>
           </div>
         </div>
@@ -78,16 +82,16 @@ export function ResetConfirmModal() {
             ref={cancelButtonRef}
             type="button"
             onClick={closeModal}
-            className="min-h-12 rounded-xl border border-white/15 bg-white/10 px-4 text-xs font-semibold text-stone-100 transition active:scale-95 hover:bg-white/20"
+            className="nb-paper-card min-h-12 rounded-xl px-4 text-xs font-bold text-[#2c1f16] transition active:scale-95"
           >
-            Keep Progress
+            {copy.resetKeepProgress}
           </button>
           <button
             type="button"
             onClick={resetRoom}
-            className="min-h-12 rounded-xl border border-rose-400/45 bg-rose-500/25 px-4 text-xs font-semibold text-rose-100 transition active:scale-95 hover:bg-rose-500/35"
+            className="min-h-12 rounded-xl border border-[#7d2415] bg-[#a94732] px-4 text-xs font-bold text-[#fdf6eb] transition active:scale-95 hover:bg-[#933b28]"
           >
-            Reset Room
+            {copy.resetConfirm}
           </button>
         </div>
       </div>

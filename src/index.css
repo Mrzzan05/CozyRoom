@@ -1,11 +1,202 @@
 @import "tailwindcss";
 
+/* --- Offline Bundled Vazirmatn v33.003 (SIL OFL 1.1) for crisp Persian RTL & Latin UI --- */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --nb-walnut-deep: #342217;
+  --nb-walnut-mid: #4a3122;
+  --nb-walnut-light: #644530;
+  --nb-brass: #d9a84e;
+  --nb-brass-soft: #f0cf89;
+  --nb-paper: #f6efe2;
+  --nb-paper-warm: #efe4d0;
+  --nb-paper-edge: #d8c6aa;
+  --nb-kraft: #cfa97c;
+  --nb-ink: #2c1f16;
+  --nb-ink-muted: #675240;
+  --nb-terracotta: #a94732;
+  --nb-sage: #3f6647;
+  --font-notebook-sans: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-notebook-serif: 'Vazirmatn', Georgia, 'Times New Roman', serif;
+}
+
 @layer base {
+  html,
+  body {
+    font-family: var(--font-notebook-sans);
+    background-color: #241913;
+    color: var(--nb-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
   button:focus-visible,
   [role="tab"]:focus-visible,
-  [tabindex]:focus-visible {
-    outline: 2px solid #fcd34d;
+  [tabindex]:focus-visible,
+  input:focus-visible {
+    outline: 2.5px solid #d9a84e;
     outline-offset: 2px;
+  }
+}
+
+/* --- Hybrid Renovation Notebook Surface Primitives --- */
+
+/* Carved honey-walnut wood HUD rail with subtle wood grain & antique brass bevel */
+.nb-wood-rail {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 180, 0.025) 0px,
+      rgba(255, 224, 180, 0.025) 3px,
+      transparent 3px,
+      transparent 11px
+    ),
+    linear-gradient(180deg, #523827 0%, #3d281b 55%, #322015 100%);
+  border: 1px solid rgba(217, 168, 78, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 194, 0.18),
+    inset 0 -1px 0 rgba(18, 10, 5, 0.55),
+    0 8px 22px rgba(20, 11, 6, 0.42);
+}
+
+/* Recessed wood slot for bottom tool tray & active antique-brass highlight */
+.nb-wood-slot-active {
+  background: linear-gradient(180deg, rgba(217, 168, 78, 0.34) 0%, rgba(182, 128, 48, 0.24) 100%);
+  border: 1px solid rgba(240, 207, 137, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 220, 0.28),
+    0 2px 8px rgba(18, 10, 5, 0.35);
+}
+
+/* Warm cotton sketchbook paper sheet (drawers, modals, checklist, neighborhood hub) */
+.nb-paper-sheet {
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 252, 245, 0.65), transparent 55%),
+    linear-gradient(180deg, #f8f2e7 0%, #f2e8d7 100%);
+  border: 1px solid rgba(114, 83, 56, 0.28);
+  color: var(--nb-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 14px 36px rgba(28, 17, 10, 0.36);
+}
+
+/* Subtle dot-grid architectural notebook background */
+.nb-dot-grid {
+  background-color: #f6efe2;
+  background-image: radial-gradient(rgba(118, 88, 62, 0.2) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Natural kraft cardboard backing for clipboard headers & postcards */
+.nb-kraft-strip {
+  background: linear-gradient(180deg, #d7b68a 0%, #c49e6f 100%);
+  border: 1px solid rgba(102, 70, 42, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 242, 220, 0.42);
+}
+
+/* Polaroid / swatch paper card with crisp print edge */
+.nb-paper-card {
+  background: linear-gradient(180deg, #fdfaf4 0%, #f5ecdc 100%);
+  border: 1px solid rgba(116, 84, 56, 0.26);
+  box-shadow:
+    0 2px 6px rgba(45, 28, 16, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Translucent ochre/sage masking tape strip (decorative, non-interactive) */
+.nb-washi-tape {
+  background: linear-gradient(
+    90deg,
+    rgba(227, 207, 163, 0.78) 0%,
+    rgba(237, 222, 184, 0.88) 50%,
+    rgba(223, 201, 156, 0.78) 100%
+  );
+  border-top: 1px dashed rgba(132, 102, 66, 0.24);
+  border-bottom: 1px dashed rgba(132, 102, 66, 0.24);
+  box-shadow: 0 1px 2px rgba(48, 32, 18, 0.14);
+}
+
+.nb-washi-sage {
+  background: linear-gradient(
+    90deg,
+    rgba(186, 204, 179, 0.78) 0%,
+    rgba(202, 218, 195, 0.86) 50%,
+    rgba(180, 199, 173, 0.78) 100%
+  );
+  border-top: 1px dashed rgba(72, 102, 74, 0.24);
+  border-bottom: 1px dashed rgba(72, 102, 74, 0.24);
+  box-shadow: 0 1px 2px rgba(48, 32, 18, 0.12);
+}
+
+/* Pressed crimson-terracotta wax seal */
+.nb-wax-seal {
+  background: radial-gradient(circle at 35% 30%, #c85a42 0%, #9e3d2a 62%, #7d2c1d 100%);
+  border: 2px solid rgba(255, 224, 192, 0.35);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 218, 190, 0.35),
+    inset 0 -3px 6px rgba(64, 18, 10, 0.55),
+    0 4px 12px rgba(56, 20, 12, 0.35);
+}
+
+/* Hand-inked rubber stamp badge */
+.nb-rubber-stamp {
+  border: 1.5px solid currentColor;
+  letter-spacing: 0.03em;
+}
+
+/* Antique brass pill button */
+.nb-brass-btn {
+  background: linear-gradient(180deg, #e2b862 0%, #c5923a 100%);
+  border: 1px solid #8a6020;
+  color: #24160c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.65),
+    0 3px 10px rgba(38, 22, 10, 0.25);
+}
+
+.nb-brass-btn:hover {
+  background: linear-gradient(180deg, #e8c272 0%, #cf9d46 100%);
+}
+
+/* Reduced motion honors both OS preference and user Settings toggle */
+.nb-reduced-motion *,
+.nb-reduced-motion *::before,
+.nb-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

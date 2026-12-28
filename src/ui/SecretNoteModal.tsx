@@ -1,16 +1,23 @@
 import { useCallback, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore';
+import {
+  formatNumber,
+  getLocalizedNote,
+  getUiCopy,
+} from './i18n';
+import { EnvelopeIcon } from './NotebookIcons';
 import { useDialogAccessibility } from './useDialogAccessibility';
 
 /**
- * Tactile warm stationery/parchment journal modal displaying all discovered
- * SecretNotes in the active room with direct note tabs, prev/next steppers,
- * landscape-safe scrolling, and full keyboard/focus-trap accessibility.
+ * Tactile warm cotton stationery letter modal displaying all discovered
+ * SecretNotes in the active room with localized EN/FA copy, note tabs,
+ * wax-seal accents, and full keyboard/focus-trap accessibility.
  */
 export function SecretNoteModal() {
   const activeNoteId = useGameStore((s) => s.activeNoteId);
   const secretNotes = useGameStore((s) => s.roomDef.secretNotes);
   const unlockedNoteIds = useGameStore((s) => s.session.unlockedNoteIds);
+  const locale = useGameStore((s) => s.locale);
   const openNote = useGameStore((s) => s.openNote);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -29,6 +36,8 @@ export function SecretNoteModal() {
     return null;
   }
 
+  const copy = getUiCopy(locale);
+  const localized = getLocalizedNote(note, locale);
   const unlockedNotes = secretNotes.filter((n) =>
     unlockedNoteIds.includes(n.id),
   );
@@ -50,7 +59,7 @@ export function SecretNoteModal() {
   return (
     <div
       onClick={closeModal}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-stone-950/55 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#1c120b]/55 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
@@ -58,44 +67,32 @@ export function SecretNoteModal() {
         aria-modal="true"
         aria-labelledby="secret-note-title"
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[90dvh] w-full max-w-sm flex-col overflow-y-auto touch-pan-y rounded-3xl border border-amber-900/20 bg-[#FBF5E8] p-6 text-stone-800 shadow-2xl shadow-black/40"
+        className="nb-paper-sheet relative flex max-h-[88dvh] w-full max-w-sm flex-col overflow-y-auto touch-pan-y rounded-3xl p-6"
       >
-        {/* Subtle top stationery tape accent */}
+        {/* Subtle angled stationery tape */}
         <div
-          className="mx-auto mb-3 h-3.5 w-20 shrink-0 rounded-sm border border-amber-800/15 bg-amber-200/80 shadow-xs"
+          className="nb-washi-tape mx-auto -mt-8 mb-4 h-4 w-24 shrink-0 -rotate-2 rounded-[2px]"
           aria-hidden="true"
         />
 
         <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-amber-900">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-3.5 w-3.5"
-              aria-hidden="true"
-            >
-              <rect x="2" y="4" width="20" height="16" rx="2" />
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-            </svg>
-            Found Note
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8a4526]">
+            <EnvelopeIcon className="h-3.5 w-3.5" />
+            <span>{copy.noteFoundBadge}</span>
           </span>
 
           {hasMultiple && (
-            <span className="text-xs font-semibold tabular-nums text-stone-700">
-              {currentIndex + 1} / {unlockedNotes.length}
+            <span className="text-xs font-bold tabular-nums text-[#5c4736]">
+              {formatNumber(currentIndex + 1, locale)} /{' '}
+              {formatNumber(unlockedNotes.length, locale)}
             </span>
           )}
         </div>
 
-        {/* Direct journal tabs so every unlocked note in the room is 1 tap away */}
         {hasMultiple && (
           <div
             role="tablist"
-            aria-label="Discovered notes in this room"
+            aria-label={copy.neighborhoodMemoryJournal}
             className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto touch-pan-x pb-0.5"
           >
             {unlockedNotes.map((entry, idx) => {
@@ -107,13 +104,13 @@ export function SecretNoteModal() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => openNote(entry.id)}
-                  className={`min-h-12 shrink-0 rounded-xl border px-3 text-xs font-semibold transition active:scale-95 ${
+                  className={`min-h-12 shrink-0 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
                     selected
-                      ? 'border-amber-800/40 bg-amber-800 text-amber-50'
-                      : 'border-amber-900/20 bg-amber-950/5 text-stone-800 hover:bg-amber-950/10'
+                      ? 'border-[#3d281b] bg-[#3d281b] text-[#f7efe2]'
+                      : 'border-[#7a5838]/25 bg-white/75 text-[#3d281b] hover:bg-white'
                   }`}
                 >
-                  Note {idx + 1}
+                  {copy.noteTabLabel(formatNumber(idx + 1, locale))}
                 </button>
               );
             })}
@@ -122,13 +119,13 @@ export function SecretNoteModal() {
 
         <h2
           id="secret-note-title"
-          className="mb-3 font-serif text-lg font-semibold leading-snug text-stone-900"
+          className="mb-3 font-serif text-lg font-bold leading-snug text-[#2c1f16]"
         >
-          {note.title}
+          {localized.title}
         </h2>
 
-        <p className="mb-5 whitespace-pre-line font-serif text-sm leading-relaxed text-stone-800">
-          {note.body}
+        <p className="mb-5 whitespace-pre-line border-s-2 border-[#c5923a]/50 ps-3.5 font-serif text-sm leading-relaxed text-[#3d2b1e]">
+          {localized.body}
         </p>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
@@ -137,30 +134,35 @@ export function SecretNoteModal() {
               <button
                 type="button"
                 onClick={() => stepNote(-1)}
-                aria-label="Previous note"
-                className="flex h-12 w-12 items-center justify-center rounded-xl border border-amber-900/20 bg-amber-950/5 text-base font-semibold text-stone-800 transition active:scale-95 hover:bg-amber-950/10"
+                aria-label={copy.notePrev}
+                className="nb-paper-card flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#2c1f16] transition active:scale-95"
               >
                 &lsaquo;
               </button>
               <button
                 type="button"
                 onClick={() => stepNote(1)}
-                aria-label="Next note"
-                className="flex h-12 w-12 items-center justify-center rounded-xl border border-amber-900/20 bg-amber-950/5 text-base font-semibold text-stone-800 transition active:scale-95 hover:bg-amber-950/10"
+                aria-label={copy.noteNext}
+                className="nb-paper-card flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#2c1f16] transition active:scale-95"
               >
                 &rsaquo;
               </button>
             </div>
           ) : (
-            <div />
+            <span
+              aria-hidden="true"
+              className="nb-wax-seal flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-[#fdf6eb]"
+            >
+              ✦
+            </span>
           )}
 
           <button
             type="button"
             onClick={closeModal}
-            className="min-h-12 rounded-xl bg-amber-800 px-6 text-sm font-semibold text-amber-50 shadow-md shadow-amber-950/20 transition active:scale-95 hover:bg-amber-700"
+            className="nb-wood-rail min-h-12 rounded-xl px-6 text-sm font-bold text-[#f7efe2] transition active:scale-95"
           >
-            Keep
+            {copy.keep}
           </button>
         </div>
       </div>

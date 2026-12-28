@@ -2,6 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CatalogItem, ItemCategory } from '../core';
 import { useGameStore } from '../store/useGameStore';
 import { formatFriendlyActionError } from './hudHelpers';
+import {
+  formatNumber,
+  getCatalogThumbnailUrl,
+  getLocalizedItemName,
+  getMountLabel,
+  getUiCopy,
+} from './i18n';
 import { useDialogAccessibility } from './useDialogAccessibility';
 
 type DrawerTab = 'catalog' | 'tray';
@@ -14,19 +21,6 @@ type CategoryFilter =
   | 'wall_art'
   | 'rug';
 
-const CATEGORY_TABS: readonly {
-  readonly id: CategoryFilter;
-  readonly label: string;
-}[] = [
-  { id: 'all', label: 'All' },
-  { id: 'furniture', label: 'Furniture' },
-  { id: 'decor', label: 'Decor' },
-  { id: 'plant', label: 'Plants' },
-  { id: 'lighting', label: 'Lighting' },
-  { id: 'wall_art', label: 'Walls' },
-  { id: 'rug', label: 'Rugs' },
-];
-
 const PLACEABLE_CATEGORIES = new Set<ItemCategory>([
   'furniture',
   'decor',
@@ -36,30 +30,17 @@ const PLACEABLE_CATEGORIES = new Set<ItemCategory>([
   'rug',
 ]);
 
-function formatMountLabel(item: CatalogItem): string {
-  switch (item.mountType) {
-    case 'floor':
-      return 'Floor';
-    case 'surface_top':
-      return 'Tabletop';
-    case 'wall_north':
-    case 'wall_west':
-    case 'wall_east':
-    case 'wall_south':
-      return 'Wall';
-  }
-}
-
 /**
- * Mobile-first frosted bottom drawer for free decorating: driven directly by
- * the store's `catalog` & `unlockedCatalogIds`, with backdrop dismissal,
- * full ARIA dialog/tablist semantics, >=44px touch targets, and smooth scrolling.
+ * Tactile Cream Sketchbook & Kraft-Clipped Decor Catalog Drawer displaying
+ * real pre-rendered Cycles WebP 3D thumbnails on Polaroid cards (zero extra
+ * WebGL contexts!), localized EN/FA names, and 2-column mobile ergonomics.
  */
 export function DecorDrawer() {
   const isOpen = useGameStore((s) => s.isDecorDrawerOpen);
   const catalog = useGameStore((s) => s.catalog);
   const unlockedCatalogIds = useGameStore((s) => s.unlockedCatalogIds);
   const stashedIds = useGameStore((s) => s.session.stashedCatalogIds);
+  const locale = useGameStore((s) => s.locale);
   const setDecorDrawerOpen = useGameStore((s) => s.setDecorDrawerOpen);
   const placeFromCatalog = useGameStore((s) => s.placeFromCatalog);
 
@@ -74,7 +55,6 @@ export function DecorDrawer() {
 
   useDialogAccessibility(isOpen, dialogRef, closeDrawer);
 
-  // Clear stale error banners whenever the drawer closes cleanly.
   useEffect(() => {
     if (!isOpen) {
       setStatusMessage(null);
@@ -119,11 +99,26 @@ export function DecorDrawer() {
     return null;
   }
 
+  const copy = getUiCopy(locale);
+
+  const categoryTabs: readonly {
+    readonly id: CategoryFilter;
+    readonly label: string;
+  }[] = [
+    { id: 'all', label: copy.catalogCategoryAll },
+    { id: 'furniture', label: copy.catalogCategoryFurniture },
+    { id: 'decor', label: copy.catalogCategoryDecor },
+    { id: 'plant', label: copy.catalogCategoryPlants },
+    { id: 'lighting', label: copy.catalogCategoryLighting },
+    { id: 'wall_art', label: copy.catalogCategoryWalls },
+    { id: 'rug', label: copy.catalogCategoryRugs },
+  ];
+
   const handlePlace = (catalogItemId: string, consumeFromStash: boolean) => {
     const res = placeFromCatalog(catalogItemId, consumeFromStash);
     if (!res.changed) {
       setStatusMessage(
-        formatFriendlyActionError(res.error, catalog[catalogItemId]),
+        formatFriendlyActionError(res.error, catalog[catalogItemId], locale),
       );
     } else {
       setStatusMessage(null);
@@ -133,21 +128,29 @@ export function DecorDrawer() {
   return (
     <div
       onClick={closeDrawer}
-      className="pointer-events-auto fixed inset-0 z-30 flex items-end justify-center bg-black/45 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[2px]"
+      className="pointer-events-auto fixed inset-0 z-30 flex items-end justify-center bg-[#1c120b]/50 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:px-3 sm:pb-3"
     >
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Decor catalog and item tray"
+        aria-label={copy.catalogTabCatalog}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[68dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-stone-950/92 text-stone-100 shadow-2xl shadow-black/50 backdrop-blur-xl"
+        className="nb-paper-sheet relative flex max-h-[72dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
       >
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-2.5">
+        {/* Decorative Antique-Brass Clipboard Clamp Strip */}
+        <div
+          aria-hidden="true"
+          className="nb-kraft-strip flex h-3.5 w-full shrink-0 items-center justify-center"
+        >
+          <span className="h-1.5 w-16 rounded-full bg-[#3d281b]/45" />
+        </div>
+
+        {/* Header Tabs: Decor Catalog & Item Tray */}
+        <div className="flex shrink-0 items-center justify-between border-b border-[#7a5838]/20 bg-[#efe4d0]/70 px-3 py-2">
           <div
             role="tablist"
-            aria-label="Decor sections"
+            aria-label={copy.catalogTabCatalog}
             className="flex items-center gap-1.5"
           >
             <button
@@ -158,13 +161,13 @@ export function DecorDrawer() {
                 setActiveTab('catalog');
                 setStatusMessage(null);
               }}
-              className={`min-h-12 rounded-xl px-3.5 text-xs font-semibold transition active:scale-95 ${
+              className={`min-h-12 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 ${
                 activeTab === 'catalog'
-                  ? 'border border-amber-300/50 bg-amber-400/20 text-amber-100'
-                  : 'text-stone-200 hover:bg-white/10'
+                  ? 'border-[#3d281b] bg-[#3d281b] text-[#f7efe2] shadow-xs'
+                  : 'border-[#7a5838]/25 bg-white/75 text-[#3d281b] hover:bg-white'
               }`}
             >
-              Decor Catalog
+              {copy.catalogTabCatalog}
             </button>
             <button
               type="button"
@@ -174,16 +177,16 @@ export function DecorDrawer() {
                 setActiveTab('tray');
                 setStatusMessage(null);
               }}
-              className={`flex min-h-12 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition active:scale-95 ${
+              className={`flex min-h-12 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 ${
                 activeTab === 'tray'
-                  ? 'border border-amber-300/50 bg-amber-400/20 text-amber-100'
-                  : 'text-stone-200 hover:bg-white/10'
+                  ? 'border-[#3d281b] bg-[#3d281b] text-[#f7efe2] shadow-xs'
+                  : 'border-[#7a5838]/25 bg-white/75 text-[#3d281b] hover:bg-white'
               }`}
             >
-              <span>Item Tray</span>
+              <span>{copy.catalogTabTray}</span>
               {stashedIds.length > 0 && (
-                <span className="rounded-full bg-amber-300 px-1.5 py-0.5 text-[10px] font-bold text-stone-950">
-                  {stashedIds.length}
+                <span className="rounded-full bg-[#a94732] px-1.5 py-0.5 text-[10px] font-bold text-[#fdf6eb]">
+                  {formatNumber(stashedIds.length, locale)}
                 </span>
               )}
             </button>
@@ -192,21 +195,21 @@ export function DecorDrawer() {
           <button
             type="button"
             onClick={closeDrawer}
-            aria-label="Close decor drawer"
-            className="flex h-12 w-12 items-center justify-center rounded-xl text-stone-200 transition active:scale-95 hover:bg-white/10 hover:text-white"
+            aria-label={copy.catalogCloseLabel}
+            className="flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#3d281b] transition active:scale-95 hover:bg-black/10"
           >
             ✕
           </button>
         </div>
 
-        {/* Category Filter Pills (Catalog tab only, >= 48px CSS touch height) */}
+        {/* Category Filter Tabs (>= 48px height) */}
         {activeTab === 'catalog' && (
           <div
             role="tablist"
-            aria-label="Decor categories"
-            className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto touch-pan-x border-b border-white/10 px-4 py-2"
+            aria-label={copy.catalogCategoryAll}
+            className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto touch-pan-x border-b border-[#7a5838]/15 px-3 py-2"
           >
-            {CATEGORY_TABS.map((tab) => {
+            {categoryTabs.map((tab) => {
               const active = category === tab.id;
               return (
                 <button
@@ -218,10 +221,10 @@ export function DecorDrawer() {
                     setCategory(tab.id);
                     setStatusMessage(null);
                   }}
-                  className={`min-h-12 shrink-0 rounded-full border px-4 text-xs font-medium transition active:scale-95 ${
+                  className={`min-h-[48px] min-w-[48px] shrink-0 rounded-full border px-3.5 text-xs font-bold transition active:scale-95 ${
                     active
-                      ? 'border-amber-300/55 bg-amber-400/25 text-amber-100'
-                      : 'border-white/10 bg-white/5 text-stone-200 hover:bg-white/10'
+                      ? 'border-[#8a4526] bg-[#a94732] text-[#fdf6eb]'
+                      : 'border-[#7a5838]/25 bg-white/75 text-[#4a3423] hover:bg-white'
                   }`}
                 >
                   {tab.label}
@@ -235,73 +238,106 @@ export function DecorDrawer() {
           <div
             role="status"
             aria-live="polite"
-            className="mx-4 mt-2.5 rounded-xl border border-amber-300/35 bg-amber-500/15 px-3 py-2 text-xs leading-snug text-amber-100"
+            className="mx-3 mt-2.5 rounded-xl border border-[#a94732]/35 bg-[#a94732]/12 px-3 py-2 text-xs font-semibold leading-snug text-[#7e2818]"
           >
             {statusMessage}
           </div>
         )}
 
-        {/* Item Grid (content-start + auto-rows-max prevents vertical row squashing & text clipping!) */}
+        {/* Polaroid 2-Column Mobile Grid (3-Column Tablet) with REAL 3D WebP Thumbnails */}
         <div
           role="tabpanel"
-          className="grid min-h-0 flex-1 auto-rows-max content-start grid-cols-2 gap-2.5 overflow-y-auto touch-pan-y p-4 sm:grid-cols-3"
+          className="no-scrollbar grid min-h-0 flex-1 auto-rows-max content-start grid-cols-2 gap-2.5 overflow-y-auto touch-pan-y p-3 sm:grid-cols-3 sm:p-4"
         >
           {activeTab === 'catalog' ? (
-            catalogItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handlePlace(item.id, false)}
-                className="flex min-h-[5.5rem] flex-col justify-between gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-3 text-left transition active:scale-[0.97] hover:border-amber-300/45 hover:bg-white/10"
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span
-                      className="h-4 w-4 rounded-full border border-white/30 shadow-inner"
-                      style={{ backgroundColor: item.visual.primaryColor }}
-                    />
-                    {item.visual.accentColor && (
+            catalogItems.map((item) => {
+              const thumbUrl = getCatalogThumbnailUrl(item.id);
+              const localizedName = getLocalizedItemName(item, locale);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handlePlace(item.id, false)}
+                  className="nb-paper-card group relative flex flex-col gap-2 rounded-2xl p-2.5 text-start transition active:scale-[0.97] hover:border-[#a94732]/55"
+                >
+                  {/* Subtle top corner masking tape accent */}
+                  <span
+                    aria-hidden="true"
+                    className="nb-washi-tape pointer-events-none absolute -top-1.5 start-3 h-2.5 w-8 -rotate-6 rounded-[1px]"
+                  />
+
+                  <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-[#f5ecdc] p-1">
+                    {thumbUrl ? (
+                      <img
+                        src={thumbUrl}
+                        alt={localizedName}
+                        loading="lazy"
+                        className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="h-6 w-6 rounded-full border border-black/15 shadow-inner"
+                          style={{ backgroundColor: item.visual.primaryColor }}
+                        />
+                        {item.visual.accentColor && (
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/15"
+                            style={{ backgroundColor: item.visual.accentColor }}
+                          />
+                        )}
+                      </div>
+                    )}
+
+                    <span className="absolute bottom-1 end-1 rounded-md border border-[#7a5838]/25 bg-[#fdfaf4]/92 px-1.5 py-0.5 text-[10px] font-bold text-[#5a3b22]">
+                      {getMountLabel(item.mountType, locale)}
+                    </span>
+                  </div>
+
+                  <span className="px-0.5 text-xs font-bold leading-snug text-[#2c1f16]">
+                    {localizedName}
+                  </span>
+                </button>
+              );
+            })
+          ) : stashedEntries.length > 0 ? (
+            stashedEntries.map(({ item, count }) => {
+              const thumbUrl = getCatalogThumbnailUrl(item.id);
+              const localizedName = getLocalizedItemName(item, locale);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handlePlace(item.id, true)}
+                  className="nb-paper-card relative flex flex-col gap-2 rounded-2xl border-[#c5843b]/45 p-2.5 text-start transition active:scale-[0.97] hover:border-[#a94732]"
+                >
+                  <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-[#f5ecdc] p-1">
+                    {thumbUrl ? (
+                      <img
+                        src={thumbUrl}
+                        alt={localizedName}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
                       <span
-                        className="h-3 w-3 rounded-full border border-white/25"
-                        style={{ backgroundColor: item.visual.accentColor }}
+                        className="h-6 w-6 rounded-full border border-black/15"
+                        style={{ backgroundColor: item.visual.primaryColor }}
                       />
                     )}
+                    <span className="absolute top-1 end-1 rounded-full bg-[#a94732] px-2 py-0.5 text-[10px] font-bold text-[#fdf6eb]">
+                      ×{formatNumber(count, locale)}
+                    </span>
                   </div>
-                  <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-medium text-stone-200">
-                    {formatMountLabel(item)}
+                  <span className="px-0.5 text-xs font-bold leading-snug text-[#2c1f16]">
+                    {localizedName}
                   </span>
-                </div>
-                <span className="text-xs font-medium leading-snug text-stone-100">
-                  {item.name}
-                </span>
-              </button>
-            ))
-          ) : stashedEntries.length > 0 ? (
-            stashedEntries.map(({ item, count }) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handlePlace(item.id, true)}
-                className="flex min-h-[5.5rem] flex-col justify-between gap-2.5 rounded-2xl border border-amber-300/25 bg-amber-400/10 p-3 text-left transition active:scale-[0.97] hover:border-amber-300/60 hover:bg-amber-400/20"
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span
-                    className="h-4 w-4 rounded-full border border-white/30"
-                    style={{ backgroundColor: item.visual.primaryColor }}
-                  />
-                  <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-stone-950">
-                    ×{count}
-                  </span>
-                </div>
-                <span className="text-xs font-medium leading-snug text-amber-50">
-                  {item.name}
-                </span>
-              </button>
-            ))
+                </button>
+              );
+            })
           ) : (
-            <div className="col-span-full py-8 text-center text-xs text-stone-300">
-              Select any furniture with Hand and tap <strong>Stash</strong> to
-              store items in your tray.
+            <div className="col-span-full py-10 text-center text-xs font-medium leading-relaxed text-[#5c4736]">
+              {copy.catalogTrayEmpty}
             </div>
           )}
         </div>

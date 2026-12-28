@@ -515,4 +515,43 @@ describe('useGameStore — Persistence, Lifecycle, Crowbar, Back Stack & Undo (T
       reloaded.getState().fxQueue.some((burst) => burst.kind === 'soap_suds'),
     ).toBe(true);
   });
+
+  it('persists Phase 3 locale (EN/FA), textScale, onboarding dismissal, and handles playing -> neighborhood -> double-back exit', () => {
+    const store = createGameStore();
+    expect(store.getState().appScreen).toBe('splash');
+    expect(store.getState().locale).toBe('en');
+    expect(store.getState().textScale).toBe('normal');
+
+    store.getState().setLocale('fa');
+    store.getState().setTextScale('xlarge');
+    store.getState().dismissOnboarding();
+
+    expect(store.getState().locale).toBe('fa');
+    expect(store.getState().textScale).toBe('xlarge');
+    expect(store.getState().onboardingDismissed).toBe(true);
+
+    // Reloading fresh store preserves all Phase 3 preferences cleanly
+    const reloaded = createGameStore();
+    expect(reloaded.getState().locale).toBe('fa');
+    expect(reloaded.getState().textScale).toBe('xlarge');
+    expect(reloaded.getState().onboardingDismissed).toBe(true);
+
+    reloaded.getState().resetOnboarding();
+    expect(reloaded.getState().onboardingDismissed).toBe(false);
+
+    // Enter Room 02 -> Playing screen -> Back returns cleanly to Neighborhood -> double-back exits
+    reloaded.getState().enterRoom(ROOM_02_SUNROOM_STUDIO.id);
+    expect(reloaded.getState().appScreen).toBe('playing');
+    expect(reloaded.getState().roomDef.id).toBe(ROOM_02_SUNROOM_STUDIO.id);
+
+    expect(reloaded.getState().handleAndroidBack()).toBe(true);
+    expect(reloaded.getState().appScreen).toBe('neighborhood');
+
+    // Root Back in Neighborhood shows Persian double-back warning toast
+    expect(reloaded.getState().handleAndroidBack()).toBe(true);
+    expect(reloaded.getState().toast?.text).toContain('بازگشت');
+
+    // Second Back within 2s allows OS exit
+    expect(reloaded.getState().handleAndroidBack()).toBe(false);
+  });
 });

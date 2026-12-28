@@ -1,18 +1,26 @@
 import { useCallback, useRef } from 'react';
 import { ROOM_LIST } from '../content';
 import { useGameStore } from '../store/useGameStore';
+import {
+  formatNumber,
+  formatPercent,
+  getLocalizedRoomName,
+  getLocalizedRoomSubtitle,
+  getUiCopy,
+} from './i18n';
 import { useDialogAccessibility } from './useDialogAccessibility';
 
 /**
- * Mobile-friendly room selector modal allowing seamless switching across
- * handcrafted room packs while preserving each room's independent save state.
+ * Cream Renovation Notebook room switcher modal (preserved for direct quick-switch
+ * accessibility alongside the full NeighborhoodScreen notebook hub).
  */
 export function RoomSwitcherModal() {
   const isOpen = useGameStore((s) => s.isRoomSwitcherOpen);
   const activeRoomId = useGameStore((s) => s.roomDef.id);
   const completionMap = useGameStore((s) => s.roomCompletionMap);
+  const locale = useGameStore((s) => s.locale);
   const setRoomSwitcherOpen = useGameStore((s) => s.setRoomSwitcherOpen);
-  const switchRoom = useGameStore((s) => s.switchRoom);
+  const enterRoom = useGameStore((s) => s.enterRoom);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeModal = useCallback(() => {
@@ -25,10 +33,12 @@ export function RoomSwitcherModal() {
     return null;
   }
 
+  const copy = getUiCopy(locale);
+
   return (
     <div
       onClick={closeModal}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/55 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#1c120b]/55 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
@@ -36,25 +46,23 @@ export function RoomSwitcherModal() {
         aria-modal="true"
         aria-labelledby="room-switcher-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/15 bg-stone-950/92 text-stone-100 shadow-2xl shadow-black/50 backdrop-blur-xl"
+        className="nb-paper-sheet flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl"
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-3.5">
+        <div className="nb-kraft-strip flex shrink-0 items-center justify-between px-4 py-3">
           <div>
             <h2
               id="room-switcher-title"
-              className="text-sm font-semibold tracking-wide text-amber-100"
+              className="font-serif text-base font-bold text-[#2c1f16]"
             >
-              Cozy Rooms
+              {copy.neighborhoodTitle}
             </h2>
-            <p className="text-xs text-stone-300">
-              Your restoration progress saves automatically per room.
-            </p>
+            <p className="text-xs text-[#4a3423]">{copy.roomAutoSaveHint}</p>
           </div>
           <button
             type="button"
             onClick={closeModal}
-            aria-label="Close room picker"
-            className="flex h-12 w-12 items-center justify-center rounded-xl text-stone-200 transition active:scale-95 hover:bg-white/10 hover:text-white"
+            aria-label={copy.close}
+            className="flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#2c1f16] transition active:scale-95 hover:bg-black/10"
           >
             ✕
           </button>
@@ -70,48 +78,46 @@ export function RoomSwitcherModal() {
               <button
                 key={room.id}
                 type="button"
-                onClick={() => switchRoom(room.id)}
-                className={`flex min-h-12 flex-col gap-2 rounded-2xl border p-4 text-left transition active:scale-[0.98] ${
-                  isActive
-                    ? 'border-amber-300/60 bg-amber-400/15'
-                    : 'border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/10'
+                onClick={() => enterRoom(room.id)}
+                className={`nb-paper-card flex min-h-12 flex-col gap-2 rounded-2xl p-4 text-start transition active:scale-[0.98] ${
+                  isActive ? 'ring-2 ring-[#a94732]' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-amber-200">
-                      {index + 1}
+                    <span className="nb-wood-rail flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-[#f0cf89]">
+                      {formatNumber(index + 1, locale)}
                     </span>
-                    <span className="text-sm font-semibold text-amber-50">
-                      {room.name}
+                    <span className="text-sm font-bold text-[#2c1f16]">
+                      {getLocalizedRoomName(room, locale)}
                     </span>
                   </div>
                   {isActive ? (
-                    <span className="rounded-full bg-amber-300/25 px-2.5 py-0.5 text-[11px] font-semibold text-amber-100">
-                      Current
+                    <span className="rounded-full bg-[#3d281b] px-2.5 py-0.5 text-[10px] font-bold text-[#f0cf89]">
+                      {copy.roomStatusCurrent}
                     </span>
                   ) : isDone ? (
-                    <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-                      Restored
+                    <span className="nb-rubber-stamp rounded-md px-2 py-0.5 text-[10px] font-bold text-[#2e5735]">
+                      {copy.roomStatusRestored}
                     </span>
                   ) : null}
                 </div>
 
-                <p className="text-xs leading-relaxed text-stone-200">
-                  {room.subtitle}
+                <p className="text-xs leading-relaxed text-[#5c4736]">
+                  {getLocalizedRoomSubtitle(room, locale)}
                 </p>
 
                 <div className="mt-1 flex items-center gap-2.5">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#dfd2be]">
                     <div
                       className={`h-full rounded-full transition-[width] duration-300 ${
-                        isDone ? 'bg-emerald-300' : 'bg-amber-300'
+                        isDone ? 'bg-[#3f6647]' : 'bg-[#c5843b]'
                       }`}
                       style={{ width: `${percent}%` }}
                     />
                   </div>
-                  <span className="min-w-[2.5rem] text-right text-xs font-semibold tabular-nums text-stone-100">
-                    {percent}%
+                  <span className="min-w-[2.5rem] text-end text-xs font-bold tabular-nums text-[#3d281b]">
+                    {formatPercent(percent, locale)}
                   </span>
                 </div>
               </button>
