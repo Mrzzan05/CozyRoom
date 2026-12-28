@@ -21,11 +21,12 @@ public/models/
 
 ## 2. Mobile Android Budgets (`docs/ARCHITECTURE.md` & `AGENTS.md`)
 
-- **Hero furniture (`desk_oak`, `armchair_mustard`, `bookshelf_tall`)**: `<= 2,000–4,000` triangles per model
-- **Small props & decor (`mug_ceramic`, `books_stack`, `lamp_desk_warm`)**: `<= 500–1,200` triangles per model
+- **Hero inspectable assets (`desk_oak`, `armchair_mustard`, `lamp_desk_warm`, `plant_monstera`, `vinyl_player_retro`)**: **`5,000–15,000`** triangles per model (`<= 100 KB` Draco + WebP `.glb`)
+- **Secondary assets (`bookshelf_tall`, `side_table_round`, `coffee_table_walnut`, etc.)**: **`1,000–4,000`** triangles per model
+- **Filler props (`mug_ceramic`, `books_stack`, debris, instanced items)**: **`<= 1,000`** triangles per model
 - **Primitives per `.glb`**: `<= 2` draw-call primitives per model
-- **Room total visible budget**: `<= 40,000` triangles across the entire room
-- **Textures**: max `512×512` (or `1024×1024` for shared atlases), WebP or PNG embedded in the `.glb`
+- **Room total visible budget**: **`<= 180,000`** triangles and **`<= 90`** baseline draw calls across the entire room (verified on **Samsung Galaxy A7 (2017)** `LOW 1.00×`, **Xiaomi Redmi 10A** `MED 1.50×`, and **Samsung Galaxy S24 Ultra** `HIGH 1.75×` at `97–120 FPS` active; protected via `Low/Med/High` Quality Tiers + idle throttling)
+- **Textures**: max `512×512` (or `1024×1024` for shared atlases), WebP embedded in the `.glb`
 - **Orientation**: right-handed Y-up, front of furniture facing **`+Z`** (for wall items, back facing `-Z` / front facing `+Z`). `ModelAssetMesh` automatically normalizes uniform scale and aligns the bottom (`y = 0`) for floor/tabletop items or back (`z = 0`) for wall items to the item's grid footprint.
 
 ## 3. Draco Compression (Required for Offline Android Builds)

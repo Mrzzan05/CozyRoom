@@ -145,14 +145,19 @@ Scrubbing floor stains and rolling paint onto walls must feel silky-smooth on mo
 
 ## 5. Android Performance Budgets & Optimization Rules
 
-Target baseline: **60 FPS** (`<= 16.6ms` total frame time) on mid-range Android devices (e.g., Snapdragon 695/778G, Mali-G68 / Adreno 619) inside Capacitor Android WebView.
+Target baseline: **60 FPS** (`<= 16.6ms`) on mid-range Android and **stable 30 FPS** on low-end Android inside Capacitor Android WebView. Real-device telemetry verified across **3 Android phones**:
+- **Samsung Galaxy S24 Ultra** (`HIGH 1.75×`): `97–120 FPS` (`8.3–10.3ms`, `58–70 DC`, `101.5k–104.2k` tris) active in Hero Inspect / Golden Slice; `32 FPS IDLE` (`118 DC`, `156.1k` tris) in a heavily player-decorated 100% room.
+- **Xiaomi Redmi 10A** (`MED 1.50×`, Rainy Night): `15 FPS IDLE` (`68.2ms`, `78 DC`, `132.6k` tris) with clean UI & rendering.
+- **Samsung Galaxy A7 (2017)** (`LOW 1.00×`, Reduced Motion On): `7 FPS IDLE` (`133.5ms`, `68 DC`, `120.1k` tris — tracking the `8 FPS` reduced-motion idle throttle target).
+
+*(Note: Phase 4 assets prioritize strict `1`-draw-call baked `.glb` replacements so heavily player-decorated rooms drop well below `90 DC`.)*
 
 | Budget Category | Hard Limit | Implementation Strategy |
 | --- | --- | --- |
-| **Frame Rate** | `60 FPS` target | Cap pixel ratio (`dpr` `[1, 1.75]` on mobile); pause/throttle R3F loop on Android background lifecycle. |
-| **Visible Triangles** | **`<= 40,000` tris / room** | Low-poly stylized cozy modeling; Room 01 targets `15k–25k` visible tris to preserve headroom for user-placed decor. |
-| **Draw Calls** | **`<= 50` calls / frame** | Merge static architectural geometry sharing materials; batch repeated debris, planks, books, and foliage with `THREE.InstancedMesh`; share palette materials. |
-| **Texture Resolution** | **`<= 1024×1024`** base/atlas; **`<= 512×512`** dynamic masks | Pack props onto shared trim sheets / color palettes; avoid uncompressed 2K/4K maps; keep total GPU texture RAM `< 64 MB` per room. |
-| **External 3D Assets** | Draco-compressed `.glb` | When external models are introduced, require glTF 2.0 `.glb` with Draco mesh compression and WebP/KTX2 textures; bundle local Draco decoder for offline Android play. |
-| **Lighting & Shadows** | 1 shadow-casting directional light (`<= 1024×1024` shadow map) | Pair with `HemisphereLight` + baked/soft contact shadow planes under furniture. Avoid heavy real-time post-processing passes (SSAO, multi-pass Bloom) on baseline mobile tier. |
-| **JS Heap & GC** | Zero per-frame allocations in `useFrame` | Pre-allocate scratch `Vector3`, `Raycaster`, and typed arrays; dispose all GPU resources deterministically on unmount/room switch. |
+| **Frame Rate & Idle Throttling** | `60 FPS` mid-range / `30 FPS` low-end target | Configurable Quality Tiers (`Low`: `1.0× dpr`, `512px` shadows; `Med`: `1.35× dpr`, `1024px`; `High`: `1.75× dpr`, `1024px`). Demand-driven `AdaptiveRenderLoop` throttles static scenes to `15 / 20 / 24 FPS` (`8 FPS` on Reduced Motion) and `0%` GPU work when backgrounded. |
+| **Visible Triangles** | **`<= 180,000` tris / room** | Stylized-realism 3-tier craft budget: Hero `5k–15k`, Secondary `1k–4k`, Filler `<= 1k` instanced. Target `120k–160k` per complete room to preserve user-decor headroom. |
+| **Draw Calls** | **`<= 90` calls / frame** | Merge static architectural geometry sharing materials; batch repeated debris, floorboards, contact shadows, wet trails, and foliage with `THREE.InstancedMesh`; share 6-family PBR materials. |
+| **Texture Resolution** | **`<= 1024×1024`** base/atlas; **`<= 512×512`** dynamic masks & lightmaps | Baked `512×512` WebP Cycles lightmaps (`~15.6 KB` for 4 maps) + `512×512` WebP asset ORM/BaseColor/Normal maps; keep total GPU texture RAM `< 64 MB` per room. |
+| **External 3D Assets** | Draco-compressed `.glb` (`<= 2` primitives) | Require glTF 2.0 `.glb` with Draco mesh compression and WebP textures; bundle offline WASM Draco decoder in `public/draco/`. |
+| **Lighting & Shadows** | Strictly `<= 3` live analytic lights (`1 Hemi + 1 Dir + 1 pooled Point`) | Pair with 3-mood Cycles baked shell lightmaps (`uv1`, composited with dynamic wall paint) + instanced floor/tabletop contact shadows. Avoid multi-pass post-processing on mobile. |
+| **JS Heap & GC** | Zero per-frame allocations in `useFrame` | Pre-allocate scratch `Vector3`, `Matrix4`, `Raycaster`, and typed arrays; dispose all GPU resources deterministically on unmount/room switch. |

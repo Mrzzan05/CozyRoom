@@ -13,8 +13,10 @@ Every external library, 3D model, texture, audio asset, font, and agent skill bu
 | `public/models/teapot_ceramic_set.glb` | Original procedural/Blender export for Cozy Room | Project-owned (Proprietary/Original) | Draco-compressed glTF 2.0 |
 | `public/models/vinyl_player_retro.glb` | Original Blender 5.3 sculpted, rigged & Cycles-baked hero asset (`assets-src/vinyl_player_retro/`) | Project-owned (Proprietary/Original) | Phase 2 G5 — Draco glTF 2.0 + 2× supersampled `512×512` WebP BaseColor/ORM/Normal + `256×256` RGBA smoked-acrylic dust cover (`88.0 KB`, 2 primitives, 2-bone `PlatterSpin` rig, original procedural `"ATTIC SUNSET"` sleeve art) |
 | `public/textures/lightmaps/room_01_attic_nook_ao.webp`, `room_01_attic_nook_morning.webp`, `room_01_attic_nook_golden_hour.webp`, `room_01_attic_nook_rainy_night.webp` | Original Blender 5.3 Cycles OPTIX baked 512×512 architectural AO & 3-mood indirect GI shell lightmaps (`assets-src/room_01_lightmaps/bake_room01_lightmaps.py`) | Project-owned (Proprietary/Original) | Phase 2 Golden Slice — `15.6 KB` total across all 4 atlases; composited with dynamic player wall paint via `uv1` |
+| `public/textures/thumbnails/*.webp` (`22` items) | Original Blender 5.3 Cycles OPTIX transparent-alpha 224×224 catalog Polaroid thumbnails (`assets-src/catalog_thumbnails/render_catalog_thumbnails.py`) | Project-owned (Proprietary/Original) | Phase 3 Renovation Notebook — `198.3 KB` total across all 22 placeable catalog items (`0` extra runtime WebGL contexts) |
 | `public/textures/vistas/vista_*.jpg` | Original generated window vistas for Cozy Room | Project-owned (Proprietary/Original) | Offline morning / golden hour / rainy night backdrops |
 | `docs/moodboard/moodboard_*.jpg` | Original AI-assisted concept art direction plates generated for Phase 1 | Project-owned (Design reference only) | Stored under `docs/` only — never bundled into `dist/` or Android APK |
+| `docs/ui-concepts/concept_*.jpg` | Original AI-assisted Phase 3 UI/UX concept comparison plates | Project-owned (Design reference only) | Stored under `docs/` only — never bundled into `dist/` or Android APK |
 | `android/app/src/main/res/**/ic_launcher*.png`, `ic_splash_icon.png`, `splash.png` | Original generated Cozy Room diorama artwork | Project-owned (Proprietary/Original) | Custom Android launcher & splash assets |
 | `public/draco/draco_decoder.wasm`, `draco_wasm_wrapper.js` | Google Draco via `three` (`node_modules/three/examples/jsm/libs/draco/gltf/`) | Apache-2.0 | Offline WASM Draco mesh decoder |
 
@@ -27,7 +29,8 @@ Every external library, 3D model, texture, audio asset, font, and agent skill bu
 | `public/audio/ui_click_01..02.ogg`, `ui_switch_01..02.ogg`, `pop_01..02.ogg`, `chime_01..02.ogg`, `error_01.ogg` | **Kenney — Interface Sounds** (`kenney.nl/assets/interface-sounds`, mirrored in `Robj1925/free-sfx-library`) | **CC0 1.0 Universal** (Public Domain) | 9 UI click, tool switch, trash pop, chime, and gentle invalid bump samples |
 | `public/audio/rain_drops.ogg` | **garsipal — Red Eclipse Ambience** (`water_drops.ogg`, mirrored in `Robj1925/free-sfx-library`) | **CC0 1.0 Universal** (Public Domain) | Layered rainy-night ambient window water drops |
 | Layered Ambient Music Bed & Procedural Audio Fallback (`src/platform/audio.ts`) | Original TypeScript WebAudio synthesis | Project-owned | 3-channel mixer (`Music`, `SFX`, `Ambience`) with progress-reactive mood chords and offline fallback |
-| UI Typography | System UI / Serif stacks via Tailwind CSS | OS built-in | Zero third-party font files bundled |
+| `public/fonts/Vazirmatn-Regular.woff2`, `Vazirmatn-SemiBold.woff2`, `Vazirmatn-Bold.woff2` | **Saber Rastikerdar — Vazirmatn v33.003** (`github.com/rastikerdar/vazirmatn`) | **SIL Open Font License 1.1 (OFL-1.1)** | Offline Persian (`fa` RTL) & Latin UI font weights (`152.7 KB` total WOFF2) |
+| Latin Editorial Serif Fallback | OS built-in Georgia / Serif stack via Tailwind CSS | OS built-in | Paired with Vazirmatn for Renovation Notebook paper headings |
 
 ## 3. Runtime Packages (Key Dependencies)
 

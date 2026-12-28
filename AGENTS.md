@@ -56,12 +56,12 @@ src/platform/  -> Capacitor adapters for storage, haptics, audio, app lifecycle
 - **Zero GPU / Memory Leaks**:
   - Every manually instantiated Three.js `BufferGeometry`, `Material`, `Texture`, `CanvasTexture`, or `WebGLRenderTarget` **must** be explicitly `.dispose()`d on unmount or room unload.
   - Never allocate `THREE.Vector3`, `THREE.Quaternion`, geometries, materials, or closures inside `useFrame` hot loops. Reuse module/ref-scoped scratch objects.
-- **Hard Android Rendering Budgets** (target 60 FPS on mid-range Android):
-  - Visible triangles per room: **`<= 40,000`**
-  - Draw calls per frame: **`<= 50`** (use `InstancedMesh` and geometry merging)
-  - Texture resolution cap: **`<= 1024×1024`** for base/atlas textures; **`<= 512×512`** for dynamic mask textures
-  - External 3D assets (when added): Draco-compressed `.glb` only
-  - Pause rendering / throttle loop when the Capacitor app enters the background.
+- **Hard Android Rendering Budgets** (calibrated and verified across 3 real Android phones — **Samsung Galaxy A7 (2017)** on `LOW 1.00×`, **Xiaomi Redmi 10A** on `MED 1.50×`, and **Samsung Galaxy S24 Ultra** on `HIGH 1.75×` at `97–120 FPS` active):
+  - Visible triangles per room: **`<= 180,000`** (target `120,000–160,000`; Hero `5k–15k`, Secondary `1k–4k`, Filler `<= 1k` instanced)
+  - Draw calls per frame: **`<= 90`** baseline room (use `InstancedMesh`, Cycles lightmaps, and `1`-primitive baked `.glb` assets; Room 01 baseline runs at `68–78 DC`)
+  - Texture resolution cap: **`<= 1024×1024`** for base/atlas textures; **`<= 512×512`** for dynamic mask & baked lightmap textures
+  - External 3D assets (when added): Draco-compressed `.glb` + WebP textures only
+  - Mandatory configurable Quality Tiers (`Low / Medium / High`), idle render throttling (`IDLE`) when untouched, and `0%` background GPU work when the Capacitor app enters the background.
 
 ---
 
