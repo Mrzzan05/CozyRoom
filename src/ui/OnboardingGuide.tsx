@@ -28,7 +28,7 @@ export function OnboardingGuide() {
   const isToolReady = activeTool === hint.suggestedTool;
 
   return (
-    <div className="nb-paper-card pointer-events-auto relative flex w-full max-w-[21.5rem] items-center gap-1 rounded-2xl ps-3 pe-0.5 py-0.5 shadow-md sm:max-w-md">
+    <div className="nb-paper-card nb-anim-pop pointer-events-auto relative flex w-full max-w-[21.5rem] items-center gap-1 rounded-2xl ps-3 pe-0.5 py-0.5 shadow-md sm:max-w-md">
       {/* Tiny corner washi tape */}
       <div
         aria-hidden="true"
@@ -38,19 +38,19 @@ export function OnboardingGuide() {
       <button
         type="button"
         onClick={() => selectTool(hint.suggestedTool)}
-        className="flex min-h-12 min-w-0 flex-1 items-center gap-2 py-1 text-start"
+        className="nb-tactile flex min-h-12 min-w-0 flex-1 items-center gap-2 py-1 text-start"
       >
         <span
           className={`shrink-0 rounded-lg px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
             isToolReady
-              ? 'bg-[#3f6647] text-[#f7f2e7]'
-              : 'bg-[#a94732] text-[#fdf6eb]'
+              ? 'bg-[var(--nb-sage)] text-[var(--nb-ink-on-wood)]'
+              : 'bg-[var(--nb-terracotta)] text-[var(--nb-ink-on-seal)]'
           }`}
         >
           {formatNumber(hint.stepNumber, locale)}/
           {formatNumber(hint.totalSteps, locale)}
         </span>
-        <span className="min-w-0 text-[11px] font-semibold leading-snug text-[#2c1f16]">
+        <span className="min-w-0 text-[11px] font-semibold leading-snug text-[var(--nb-ink)]">
           {hint.text}
         </span>
       </button>
@@ -59,7 +59,7 @@ export function OnboardingGuide() {
         type="button"
         onClick={dismissOnboarding}
         aria-label={copy.onboardingDismiss}
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-[#675240] transition active:scale-95 hover:bg-black/5"
+        className="nb-tactile flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-[var(--nb-ink-muted)] hover:bg-[var(--nb-ink-hover)]"
       >
         ✕
       </button>

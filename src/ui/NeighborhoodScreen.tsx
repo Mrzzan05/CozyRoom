@@ -13,20 +13,17 @@ const ROOM_CARD_ACCENTS: Readonly<
   Record<
     string,
     {
-      readonly bg: string;
-      readonly iconColor: string;
+      readonly backdropClass: string;
       readonly tapeClass: string;
     }
   >
 > = {
   room_01_attic_nook: {
-    bg: 'linear-gradient(145deg, #f3d8b8 0%, #d89b6d 60%, #7d4e38 100%)',
-    iconColor: '#fff4e0',
+    backdropClass: 'nb-room-card-attic',
     tapeClass: 'nb-washi-tape',
   },
   room_02_sunroom_studio: {
-    bg: 'linear-gradient(145deg, #dce8d4 0%, #9ab596 58%, #4d6b50 100%)',
-    iconColor: '#f5fbf0',
+    backdropClass: 'nb-room-card-sunroom',
     tapeClass: 'nb-washi-sage',
   },
 };
@@ -57,22 +54,22 @@ export function NeighborhoodScreen() {
   const latestNoteId = unlockedNoteIds[unlockedNoteIds.length - 1] ?? null;
 
   return (
-    <div className="nb-dot-grid pointer-events-auto fixed inset-0 z-30 flex flex-col pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <div className="nb-dot-grid nb-anim-fade pointer-events-auto fixed inset-0 z-30 flex flex-col pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       {/* Notebook Top Header */}
-      <header className="mx-auto flex w-full max-w-lg shrink-0 items-start justify-between gap-2 border-b border-[#7a5838]/20 pb-3">
+      <header className="mx-auto flex w-full max-w-lg shrink-0 items-start justify-between gap-2 border-b border-[var(--nb-paper-border)] pb-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-serif text-xl font-bold text-[#2c1f16]">
+            <h1 className="font-serif text-xl font-bold text-[var(--nb-ink)]">
               {copy.neighborhoodTitle}
             </h1>
-            <span className="nb-rubber-stamp rounded-md px-2 py-0.5 text-[10px] font-bold text-[#3f6647]">
+            <span className="nb-rubber-stamp rounded-md px-2 py-0.5 text-[10px] font-bold text-[var(--nb-sage)]">
               {copy.neighborhoodRoomsRestored(
                 restoredRoomsCount,
                 ROOM_LIST.length,
               )}
             </span>
           </div>
-          <p className="mt-0.5 text-xs leading-snug text-[#5e4937]">
+          <p className="mt-0.5 text-xs leading-snug text-[var(--nb-ink-muted)]">
             {copy.neighborhoodSubtitle}
           </p>
         </div>
@@ -82,7 +79,7 @@ export function NeighborhoodScreen() {
             type="button"
             onClick={toggleLocale}
             aria-label={`${copy.settingsLanguage}: ${copy.languageToggleLabel}`}
-            className="nb-paper-card flex h-12 min-w-12 items-center justify-center rounded-xl px-3 text-xs font-bold text-[#2c1f16] transition active:scale-95 hover:bg-white"
+            className="nb-paper-card nb-tactile flex h-12 min-w-12 items-center justify-center rounded-xl px-3 text-xs font-bold text-[var(--nb-ink)] hover:bg-[var(--nb-paper-highlight)]"
           >
             {copy.languageToggleLabel}
           </button>
@@ -91,7 +88,7 @@ export function NeighborhoodScreen() {
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label={copy.settingsTitle}
-            className="nb-wood-rail flex h-12 w-12 items-center justify-center rounded-xl text-[#f0cf89] transition active:scale-95"
+            className="nb-wood-rail nb-tactile flex h-12 w-12 items-center justify-center rounded-xl text-[var(--nb-brass-soft)]"
           >
             <GearIcon className="h-5 w-5" />
           </button>
@@ -108,8 +105,7 @@ export function NeighborhoodScreen() {
           const roomSubtitle = getLocalizedRoomSubtitle(room, locale);
           const previewSnap = beforeSnapshotByRoomId[room.id];
           const accent = ROOM_CARD_ACCENTS[room.id] ?? {
-            bg: 'linear-gradient(145deg, #ead8bf 0%, #c19a74 100%)',
-            iconColor: '#fff6e8',
+            backdropClass: 'nb-room-card-default',
             tapeClass: 'nb-washi-tape',
           };
 
@@ -128,7 +124,7 @@ export function NeighborhoodScreen() {
           return (
             <article
               key={room.id}
-              className="nb-paper-card relative flex flex-col gap-3 rounded-3xl p-3.5"
+              className="nb-paper-card nb-anim-pop relative flex flex-col gap-3 rounded-3xl p-3.5"
             >
               {/* Angled top corner masking tapes */}
               <div
@@ -142,8 +138,7 @@ export function NeighborhoodScreen() {
 
               {/* Polaroid Photo Window */}
               <div
-                className="relative h-36 w-full overflow-hidden rounded-2xl border border-[#7a5838]/25 sm:h-44"
-                style={{ background: accent.bg }}
+                className={`${accent.backdropClass} relative h-36 w-full overflow-hidden rounded-2xl border border-[var(--nb-paper-border)] sm:h-44`}
               >
                 {previewSnap ? (
                   <img
@@ -153,7 +148,7 @@ export function NeighborhoodScreen() {
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center gap-3 p-3">
-                    <div className="-rotate-3 rounded-xl border border-[#7a5838]/25 bg-[#f6efe2] p-1.5 pb-3 shadow-md">
+                    <div className="-rotate-3 rounded-xl border border-[var(--nb-paper-border)] bg-[var(--nb-paper)] p-1.5 pb-3 shadow-md">
                       <img
                         src={
                           room.id === 'room_01_attic_nook'
@@ -165,7 +160,7 @@ export function NeighborhoodScreen() {
                         className="h-20 w-20 object-contain"
                       />
                     </div>
-                    <div className="rotate-3 rounded-xl border border-[#7a5838]/25 bg-[#f6efe2] p-1.5 pb-3 shadow-md">
+                    <div className="rotate-3 rounded-xl border border-[var(--nb-paper-border)] bg-[var(--nb-paper)] p-1.5 pb-3 shadow-md">
                       <img
                         src={
                           room.id === 'room_01_attic_nook'
@@ -181,18 +176,18 @@ export function NeighborhoodScreen() {
                 )}
 
                 {/* Room Index Plate */}
-                <span className="nb-wood-rail absolute top-2.5 start-2.5 rounded-lg px-2 py-0.5 text-[11px] font-bold text-[#f0cf89]">
+                <span className="nb-wood-rail absolute top-2.5 start-2.5 rounded-lg px-2 py-0.5 text-[11px] font-bold text-[var(--nb-brass-soft)]">
                   #{formatNumber(index + 1, locale)}
                 </span>
 
                 {/* Status Rubber Stamp */}
                 <span
-                  className={`nb-rubber-stamp absolute bottom-2.5 end-2.5 rounded-lg bg-[#f8f2e7]/92 px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${
+                  className={`nb-rubber-stamp absolute bottom-2.5 end-2.5 rounded-lg bg-[var(--nb-paper-surface-frosted)] px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${
                     isDone
-                      ? 'text-[#2e5735]'
+                      ? 'text-[var(--nb-sage-ink)]'
                       : percent > 0
-                        ? 'text-[#a94732]'
-                        : 'text-[#5a3b22]'
+                        ? 'text-[var(--nb-terracotta)]'
+                        : 'text-[var(--nb-ink-heading)]'
                   }`}
                 >
                   {statusBadge}
@@ -202,30 +197,32 @@ export function NeighborhoodScreen() {
               {/* Room Info & Progress Groove */}
               <div className="flex flex-col gap-1.5 px-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-serif text-base font-bold text-[#2c1f16]">
+                  <h2 className="font-serif text-base font-bold text-[var(--nb-ink)]">
                     {roomName}
                   </h2>
                   {isCurrent && (
-                    <span className="rounded-full bg-[#3d281b] px-2.5 py-0.5 text-[10px] font-bold text-[#f0cf89]">
+                    <span className="rounded-full bg-[var(--nb-walnut-dark)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--nb-brass-soft)]">
                       {copy.roomStatusCurrent}
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#5c4736]">
+                <p className="text-xs leading-relaxed text-[var(--nb-ink-muted)]">
                   {roomSubtitle}
                 </p>
 
                 <div className="mt-1 flex items-center gap-2.5">
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#dfd2be]">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--nb-paper-track)]">
                     <div
                       className={`h-full rounded-full transition-[width] duration-300 ${
-                        isDone ? 'bg-[#3f6647]' : 'bg-[#c5843b]'
+                        isDone
+                          ? 'bg-[var(--nb-sage)]'
+                          : 'bg-[var(--nb-brass-progress)]'
                       }`}
                       style={{ width: `${percent}%` }}
                     />
                   </div>
-                  <span className="min-w-[2.5rem] text-end text-xs font-bold tabular-nums text-[#3d281b]">
+                  <span className="min-w-[2.5rem] text-end text-xs font-bold tabular-nums text-[var(--nb-walnut-dark)]">
                     {formatPercent(percent, locale)}
                   </span>
                 </div>
@@ -234,8 +231,10 @@ export function NeighborhoodScreen() {
               <button
                 type="button"
                 onClick={() => enterRoom(room.id)}
-                className={`flex min-h-12 w-full items-center justify-center rounded-2xl px-4 text-xs font-bold transition active:scale-[0.98] ${
-                  isCurrent ? 'nb-wood-rail text-[#f7efe2]' : 'nb-brass-btn'
+                className={`nb-tactile flex min-h-12 w-full items-center justify-center rounded-2xl px-4 text-xs font-bold ${
+                  isCurrent
+                    ? 'nb-wood-rail text-[var(--nb-ink-on-wood)]'
+                    : 'nb-brass-btn'
                 }`}
               >
                 {ctaLabel}
@@ -246,16 +245,16 @@ export function NeighborhoodScreen() {
       </div>
 
       {/* Bottom Notebook Margin: Wax-sealed Memory Notes + Auto-save notice */}
-      <footer className="mx-auto flex w-full max-w-lg shrink-0 items-center justify-between gap-2 border-t border-[#7a5838]/20 pt-2.5">
+      <footer className="mx-auto flex w-full max-w-lg shrink-0 items-center justify-between gap-2 border-t border-[var(--nb-paper-border)] pt-2.5">
         {latestNoteId ? (
           <button
             type="button"
             onClick={() => openNote(latestNoteId)}
-            className="nb-paper-card flex min-h-12 items-center gap-2 rounded-2xl px-3.5 text-xs font-bold text-[#2c1f16] transition active:scale-95 hover:bg-white"
+            className="nb-paper-card nb-tactile flex min-h-12 items-center gap-2 rounded-2xl px-3.5 text-xs font-bold text-[var(--nb-ink)] hover:bg-[var(--nb-paper-highlight)]"
           >
             <span
               aria-hidden="true"
-              className="nb-wax-seal flex h-6 w-6 items-center justify-center rounded-full text-[10px] text-[#fdf6eb]"
+              className="nb-wax-seal flex h-6 w-6 items-center justify-center rounded-full text-[10px] text-[var(--nb-ink-on-seal)]"
             >
               <EnvelopeIcon className="h-3.5 w-3.5" />
             </span>
@@ -265,7 +264,7 @@ export function NeighborhoodScreen() {
             </span>
           </button>
         ) : (
-          <span className="text-[11px] font-medium text-[#675240]">
+          <span className="text-[11px] font-medium text-[var(--nb-ink-muted)]">
             {copy.roomAutoSaveHint}
           </span>
         )}
@@ -273,7 +272,7 @@ export function NeighborhoodScreen() {
         <button
           type="button"
           onClick={() => enterRoom()}
-          className="nb-paper-card flex min-h-12 items-center rounded-2xl px-4 text-xs font-bold text-[#3d281b] transition active:scale-95 hover:bg-white"
+          className="nb-paper-card nb-tactile flex min-h-12 items-center rounded-2xl px-4 text-xs font-bold text-[var(--nb-walnut-dark)] hover:bg-[var(--nb-paper-highlight)]"
         >
           {copy.roomActionContinue}
         </button>

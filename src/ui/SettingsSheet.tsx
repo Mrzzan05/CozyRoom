@@ -55,7 +55,7 @@ export function SettingsSheet() {
   return (
     <div
       onClick={closeSheet}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-end justify-center bg-[#1c120b]/55 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:items-center"
+      className="nb-anim-fade pointer-events-auto fixed inset-0 z-40 flex items-end justify-center bg-[var(--nb-scrim-modal)] pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:items-center"
     >
       <div
         ref={dialogRef}
@@ -63,20 +63,20 @@ export function SettingsSheet() {
         aria-modal="true"
         aria-labelledby="notebook-settings-title"
         onClick={(e) => e.stopPropagation()}
-        className="nb-paper-sheet flex max-h-[84dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl"
+        className="nb-paper-sheet nb-anim-sheet-up flex max-h-[84dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl"
       >
         {/* Warm kraft header bar */}
         <div className="nb-kraft-strip flex shrink-0 items-center justify-between px-4 py-2.5">
           <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3d281b] text-[#f0cf89]"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--nb-walnut-dark)] text-[var(--nb-brass-soft)]"
             >
               <GearIcon className="h-4 w-4" />
             </span>
             <h2
               id="notebook-settings-title"
-              className="text-sm font-bold tracking-wide text-[#2c1f16]"
+              className="text-sm font-bold tracking-wide text-[var(--nb-ink)]"
             >
               {copy.settingsTitle}
             </h2>
@@ -86,7 +86,7 @@ export function SettingsSheet() {
             type="button"
             onClick={closeSheet}
             aria-label={copy.close}
-            className="flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#2c1f16] transition active:scale-95 hover:bg-black/10"
+            className="nb-tactile flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[var(--nb-ink)] hover:bg-[var(--nb-ink-hover-strong)]"
           >
             ✕
           </button>
@@ -95,7 +95,7 @@ export function SettingsSheet() {
         <div className="no-scrollbar flex flex-col gap-3 overflow-x-hidden overflow-y-auto touch-pan-y p-4">
           {/* Language Toggle: English / فارسی */}
           <section className="nb-paper-card rounded-2xl p-3">
-            <div className="mb-2 text-xs font-bold text-[#5a3b22]">
+            <div className="mb-2 text-xs font-bold text-[var(--nb-ink-heading)]">
               {copy.settingsLanguage}
             </div>
             <div
@@ -116,10 +116,10 @@ export function SettingsSheet() {
                     type="button"
                     onClick={() => setLocale(code)}
                     aria-pressed={active}
-                    className={`min-h-12 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                    className={`nb-tactile min-h-12 rounded-xl border text-xs font-bold ${
                       active
-                        ? 'border-[#3d281b] bg-[#3d281b] text-[#f7efe2] shadow-sm'
-                        : 'border-[#7a5838]/25 bg-white/75 text-[#2c1f16] hover:bg-[#8a603a]/10'
+                        ? 'border-[var(--nb-walnut-dark)] bg-[var(--nb-walnut-dark)] text-[var(--nb-ink-on-wood)] shadow-sm'
+                        : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-ink)] hover:bg-[var(--nb-ink-hover)]'
                     }`}
                   >
                     {label}
@@ -131,7 +131,7 @@ export function SettingsSheet() {
 
           {/* Accessible Text Size: 100% / 115% / 130% */}
           <section className="nb-paper-card rounded-2xl p-3">
-            <div className="mb-2 text-xs font-bold text-[#5a3b22]">
+            <div className="mb-2 text-xs font-bold text-[var(--nb-ink-heading)]">
               {copy.settingsTextSize}
             </div>
             <div
@@ -148,10 +148,10 @@ export function SettingsSheet() {
                       type="button"
                       onClick={() => setTextScale(scale)}
                       aria-pressed={active}
-                      className={`min-h-12 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                      className={`nb-tactile min-h-12 rounded-xl border text-xs font-bold ${
                         active
-                          ? 'border-[#8a4526] bg-[#a94732] text-[#fdf6eb]'
-                          : 'border-[#7a5838]/25 bg-white/75 text-[#2c1f16] hover:bg-[#8a603a]/10'
+                          ? 'border-[var(--nb-ink-copper)] bg-[var(--nb-terracotta)] text-[var(--nb-ink-on-seal)]'
+                          : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-ink)] hover:bg-[var(--nb-ink-hover)]'
                       }`}
                     >
                       {getTextScaleLabel(scale, locale)}
@@ -165,17 +165,17 @@ export function SettingsSheet() {
           {/* 3-Bus Audio Mixer */}
           <section className="nb-paper-card rounded-2xl p-3">
             <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#5a3b22]">
+              <span className="text-xs font-bold text-[var(--nb-ink-heading)]">
                 {copy.settingsAudio}
               </span>
               <button
                 type="button"
                 onClick={toggleAudioMuted}
                 aria-pressed={!audioMuted}
-                className={`min-h-12 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 ${
+                className={`nb-tactile min-h-12 rounded-xl border px-3.5 text-xs font-bold ${
                   audioMuted
-                    ? 'border-[#7a5838]/30 bg-[#e7dac5] text-[#5e4b3c]'
-                    : 'border-[#3f6647]/40 bg-[#3f6647]/15 text-[#26472c]'
+                    ? 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-recessed)] text-[var(--nb-ink-muted)]'
+                    : 'border-[var(--nb-sage-border)] bg-[var(--nb-sage-soft)] text-[var(--nb-sage-ink)]'
                 }`}
               >
                 {copy.settingsMasterAudio}:{' '}
@@ -197,7 +197,7 @@ export function SettingsSheet() {
                 return (
                   <label
                     key={key}
-                    className="flex min-w-0 items-center justify-between gap-2 text-xs text-[#2c1f16]"
+                    className="flex min-w-0 items-center justify-between gap-2 text-xs text-[var(--nb-ink)]"
                   >
                     <span className="w-16 shrink-0 font-semibold">{label}</span>
                     <input
@@ -213,9 +213,9 @@ export function SettingsSheet() {
                           Number(e.currentTarget.value) / 100,
                         )
                       }
-                      className="h-8 min-w-0 flex-1 cursor-pointer accent-[#8a4526]"
+                      className="nb-range-slider h-8 min-w-0 flex-1 cursor-pointer"
                     />
-                    <span className="w-9 shrink-0 text-end text-xs font-bold tabular-nums text-[#5a3b22]">
+                    <span className="w-9 shrink-0 text-end text-xs font-bold tabular-nums text-[var(--nb-ink-heading)]">
                       {formatPercent(pct, locale)}
                     </span>
                   </label>
@@ -226,7 +226,7 @@ export function SettingsSheet() {
 
           {/* Graphics Quality Tiers: Low / Med / High */}
           <section className="nb-paper-card rounded-2xl p-3">
-            <div className="mb-2 text-xs font-bold text-[#5a3b22]">
+            <div className="mb-2 text-xs font-bold text-[var(--nb-ink-heading)]">
               {copy.settingsQuality}
             </div>
             <div
@@ -243,10 +243,10 @@ export function SettingsSheet() {
                       type="button"
                       onClick={() => setQualityTier(tier)}
                       aria-pressed={active}
-                      className={`min-h-12 rounded-xl border text-xs font-bold transition active:scale-95 ${
+                      className={`nb-tactile min-h-12 rounded-xl border text-xs font-bold ${
                         active
-                          ? 'border-[#3d281b] bg-[#3d281b] text-[#f0cf89]'
-                          : 'border-[#7a5838]/25 bg-white/75 text-[#2c1f16] hover:bg-[#8a603a]/10'
+                          ? 'border-[var(--nb-walnut-dark)] bg-[var(--nb-walnut-dark)] text-[var(--nb-brass-soft)]'
+                          : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-ink)] hover:bg-[var(--nb-ink-hover)]'
                       }`}
                     >
                       {getQualityLabel(tier, locale)}
@@ -258,19 +258,19 @@ export function SettingsSheet() {
           </section>
 
           {/* Tactile Toggles & Utilities */}
-          <section className="nb-paper-card divide-y divide-[#7a5838]/12 rounded-2xl px-2 py-1">
+          <section className="nb-paper-card divide-y divide-[var(--nb-paper-border-subtle)] rounded-2xl px-2 py-1">
             <button
               type="button"
               onClick={toggleHapticsEnabled}
               aria-pressed={hapticsEnabled}
-              className="flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[#2c1f16] transition active:scale-[0.98]"
+              className="nb-tactile flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[var(--nb-ink)]"
             >
               <span>{copy.settingsHaptics}</span>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                   hapticsEnabled
-                    ? 'bg-[#3f6647]/15 text-[#26472c]'
-                    : 'bg-[#7a5838]/15 text-[#5e4b3c]'
+                    ? 'bg-[var(--nb-sage-soft)] text-[var(--nb-sage-ink)]'
+                    : 'bg-[var(--nb-ink-hover)] text-[var(--nb-ink-muted)]'
                 }`}
               >
                 {hapticsEnabled ? copy.settingsOn : copy.settingsOff}
@@ -281,14 +281,14 @@ export function SettingsSheet() {
               type="button"
               onClick={toggleReducedMotion}
               aria-pressed={reducedMotion}
-              className="flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[#2c1f16] transition active:scale-[0.98]"
+              className="nb-tactile flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[var(--nb-ink)]"
             >
               <span>{copy.settingsReducedMotion}</span>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                   reducedMotion
-                    ? 'bg-[#a94732]/15 text-[#8a3220]'
-                    : 'bg-[#7a5838]/15 text-[#5e4b3c]'
+                    ? 'bg-[var(--nb-terracotta-soft)] text-[var(--nb-terracotta-ink)]'
+                    : 'bg-[var(--nb-ink-hover)] text-[var(--nb-ink-muted)]'
                 }`}
               >
                 {reducedMotion ? copy.settingsOn : copy.settingsOff}
@@ -299,14 +299,14 @@ export function SettingsSheet() {
               type="button"
               onClick={togglePerfHud}
               aria-pressed={showPerfHud}
-              className="flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[#2c1f16] transition active:scale-[0.98]"
+              className="nb-tactile flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[var(--nb-ink)]"
             >
               <span>{copy.settingsPerfHud}</span>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                   showPerfHud
-                    ? 'bg-[#3f6647]/15 text-[#26472c]'
-                    : 'bg-[#7a5838]/15 text-[#5e4b3c]'
+                    ? 'bg-[var(--nb-sage-soft)] text-[var(--nb-sage-ink)]'
+                    : 'bg-[var(--nb-ink-hover)] text-[var(--nb-ink-muted)]'
                 }`}
               >
                 {showPerfHud ? copy.settingsOn : copy.settingsOff}
@@ -319,10 +319,13 @@ export function SettingsSheet() {
                 recenterCamera();
                 setSettingsOpen(false);
               }}
-              className="flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[#2c1f16] transition active:scale-[0.98]"
+              className="nb-tactile flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[var(--nb-ink)]"
             >
               <span>{copy.settingsRecenterCamera}</span>
-              <span aria-hidden="true" className="text-base text-[#8a5d32]">
+              <span
+                aria-hidden="true"
+                className="text-base text-[var(--nb-ink-warm-accent)]"
+              >
                 ⌖
               </span>
             </button>
@@ -333,10 +336,13 @@ export function SettingsSheet() {
                 resetOnboarding();
                 setSettingsOpen(false);
               }}
-              className="flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[#2c1f16] transition active:scale-[0.98]"
+              className="nb-tactile flex min-h-12 w-full items-center justify-between px-2 text-xs font-semibold text-[var(--nb-ink)]"
             >
               <span>{copy.settingsReplayGuide}</span>
-              <span aria-hidden="true" className="text-sm text-[#8a5d32]">
+              <span
+                aria-hidden="true"
+                className="text-sm text-[var(--nb-ink-warm-accent)]"
+              >
                 ✦
               </span>
             </button>
@@ -346,7 +352,7 @@ export function SettingsSheet() {
           <button
             type="button"
             onClick={() => setResetConfirmOpen(true)}
-            className="flex min-h-12 w-full items-center justify-between rounded-2xl border border-[#a94732]/35 bg-[#a94732]/10 px-4 text-xs font-bold text-[#8a2e1d] transition active:scale-[0.98] hover:bg-[#a94732]/18"
+            className="nb-tactile flex min-h-12 w-full items-center justify-between rounded-2xl border border-[var(--nb-terracotta-border)] bg-[var(--nb-terracotta-soft)] px-4 text-xs font-bold text-[var(--nb-terracotta-ink)] hover:bg-[var(--nb-terracotta-soft-hover)]"
           >
             <span>{copy.settingsResetRoom}</span>
             <span aria-hidden="true">↺</span>

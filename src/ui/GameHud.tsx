@@ -233,13 +233,13 @@ export function GameHud() {
       {/* --- TOP CHROME: Single Slim Carved Walnut Rail + Corner Hanging Tabs --- */}
       <header className="relative z-20 flex flex-col gap-1">
         {/* Row 1: Single Sleek Walnut Rail (fits 360px cleanly with >=48x48px targets) */}
-        <div className="nb-wood-rail pointer-events-auto mx-auto flex w-full max-w-2xl items-center gap-0.5 rounded-2xl p-1 text-[#f7efe2]">
+        <div className="nb-wood-rail pointer-events-auto mx-auto flex w-full max-w-2xl items-center gap-0.5 rounded-2xl p-1 text-[var(--nb-ink-on-wood)]">
           <button
             type="button"
             onClick={openNeighborhood}
             aria-label={copy.switchRoomLabel}
             title={copy.switchRoomLabel}
-            className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-[#f0cf89]/20 bg-white/5 text-[#f0cf89] transition active:scale-95 hover:bg-white/12"
+            className="nb-tactile flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-[var(--nb-wood-subtle-border)] bg-[var(--nb-wood-btn-bg)] text-[var(--nb-brass-soft)] hover:bg-[var(--nb-wood-btn-hover)]"
           >
             <HomeIcon className="h-4 w-4" />
           </button>
@@ -253,21 +253,23 @@ export function GameHud() {
             }}
             aria-expanded={isChecklistOpen}
             aria-label={`${copy.checklistTitle}, ${formatPercent(progress.completionPercent, locale)}`}
-            className="flex min-h-[48px] min-w-0 flex-1 flex-col justify-center gap-1 rounded-xl px-1.5 py-1 text-start transition active:scale-[0.98] hover:bg-white/8"
+            className="nb-tactile flex min-h-[48px] min-w-0 flex-1 flex-col justify-center gap-1 rounded-xl px-1.5 py-1 text-start hover:bg-[var(--nb-wood-btn-bg)]"
           >
-            <span className="text-[11px] font-bold leading-tight text-[#fcefd7] sm:text-xs">
+            <span className="text-[11px] font-bold leading-tight text-[var(--nb-ink-on-wood-bright)] sm:text-xs">
               {localizedRoomName}
             </span>
             <div className="flex items-center gap-1.5">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/40">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--nb-wood-track)]">
                 <div
                   className={`h-full rounded-full transition-[width] duration-300 ${
-                    progress.isRoomComplete ? 'bg-[#7ec88a]' : 'bg-[#e2b862]'
+                    progress.isRoomComplete
+                      ? 'bg-[var(--nb-sage-bright)]'
+                      : 'bg-[var(--nb-brass-btn-top)]'
                   }`}
                   style={{ width: `${progress.completionPercent}%` }}
                 />
               </div>
-              <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#f0cf89]">
+              <span className="shrink-0 text-[11px] font-bold tabular-nums text-[var(--nb-brass-soft)]">
                 {formatPercent(progress.completionPercent, locale)}
               </span>
             </div>
@@ -284,10 +286,10 @@ export function GameHud() {
               aria-expanded={isMoodPickerOpen}
               aria-label={copy.moodCycleLabel(getMoodLabel(activeMood, locale))}
               title={getMoodLabel(activeMood, locale)}
-              className={`flex h-[48px] w-[48px] items-center justify-center rounded-xl border transition active:scale-95 ${
+              className={`nb-tactile flex h-[48px] w-[48px] items-center justify-center rounded-xl border ${
                 isMoodPickerOpen
-                  ? 'nb-wood-slot-active text-[#fce8be]'
-                  : 'border-transparent text-[#f0cf89] hover:bg-white/10'
+                  ? 'nb-wood-slot-active text-[var(--nb-brass-bright)]'
+                  : 'border-transparent text-[var(--nb-brass-soft)] hover:bg-[var(--nb-wood-btn-hover)]'
               }`}
             >
               {MOOD_ICONS[activeMood]}
@@ -297,7 +299,7 @@ export function GameHud() {
               <div
                 role="group"
                 aria-label={copy.moodGroupLabel}
-                className="nb-wood-rail pointer-events-auto absolute top-full end-0 z-40 mt-2 flex items-center gap-1 rounded-2xl p-1 shadow-2xl"
+                className="nb-wood-rail nb-anim-pop pointer-events-auto absolute top-full end-0 z-40 mt-2 flex items-center gap-1 rounded-2xl p-1 shadow-2xl"
               >
                 {ALL_MOOD_IDS.map((moodId) => {
                   const active = activeMood === moodId;
@@ -312,10 +314,10 @@ export function GameHud() {
                       }}
                       aria-pressed={active}
                       aria-label={copy.moodCycleLabel(moodName)}
-                      className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2 text-[10px] font-bold transition active:scale-95 ${
+                      className={`nb-tactile flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2 text-[10px] font-bold ${
                         active
-                          ? 'nb-wood-slot-active text-[#fce8be]'
-                          : 'border-transparent text-[#e8dcc8] hover:bg-white/10'
+                          ? 'nb-wood-slot-active text-[var(--nb-brass-bright)]'
+                          : 'border-transparent text-[var(--nb-ink-on-wood-soft)] hover:bg-[var(--nb-wood-btn-hover)]'
                       }`}
                     >
                       {MOOD_ICONS[moodId]}
@@ -332,7 +334,7 @@ export function GameHud() {
             onClick={() => setShowcaseMode(true)}
             aria-label={copy.photoModeLabel}
             title={copy.photoModeLabel}
-            className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl text-[#f3e7d3] transition active:scale-95 hover:bg-white/10 hover:text-[#f0cf89]"
+            className="nb-tactile flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl text-[var(--nb-ink-on-wood)] hover:bg-[var(--nb-wood-btn-hover)] hover:text-[var(--nb-brass-soft)]"
           >
             <CameraIcon className="h-4 w-4" />
           </button>
@@ -343,10 +345,10 @@ export function GameHud() {
             aria-expanded={isSettingsOpen}
             aria-label={copy.settingsTitle}
             title={copy.settingsTitle}
-            className={`flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border transition active:scale-95 ${
+            className={`nb-tactile flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border ${
               isSettingsOpen
-                ? 'nb-wood-slot-active text-[#fce8be]'
-                : 'border-transparent text-[#f3e7d3] hover:bg-white/10 hover:text-[#f0cf89]'
+                ? 'nb-wood-slot-active text-[var(--nb-brass-bright)]'
+                : 'border-transparent text-[var(--nb-ink-on-wood)] hover:bg-[var(--nb-wood-btn-hover)] hover:text-[var(--nb-brass-soft)]'
             }`}
           >
             <GearIcon className="h-4 w-4" />
@@ -365,9 +367,9 @@ export function GameHud() {
                   setChecklistOpen(!isChecklistOpen);
                 }}
                 aria-expanded={isChecklistOpen}
-                className="nb-paper-card flex min-h-12 items-center gap-1.5 rounded-2xl px-3 text-xs font-bold text-[#2c1f16] transition active:scale-95 hover:bg-white"
+                className="nb-paper-card nb-tactile flex min-h-12 items-center gap-1.5 rounded-2xl px-3 text-xs font-bold text-[var(--nb-ink)] hover:bg-[var(--nb-paper-highlight)]"
               >
-                <ChecklistIcon className="h-4 w-4 text-[#a94732]" />
+                <ChecklistIcon className="h-4 w-4 text-[var(--nb-terracotta)]" />
                 <span>{copy.checklistShort}</span>
               </button>
 
@@ -379,10 +381,10 @@ export function GameHud() {
                     formatNumber(unlockedNoteIds.length, locale),
                   )}
                   title={copy.neighborhoodMemoryJournal}
-                  className="nb-paper-card relative flex h-12 w-12 items-center justify-center rounded-2xl text-[#8a4526] transition active:scale-95 hover:bg-white"
+                  className="nb-paper-card nb-tactile relative flex h-12 w-12 items-center justify-center rounded-2xl text-[var(--nb-ink-copper)] hover:bg-[var(--nb-paper-highlight)]"
                 >
                   <EnvelopeIcon className="h-4 w-4" />
-                  <span className="nb-wax-seal absolute -top-1 -end-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-[#fdf6eb]">
+                  <span className="nb-wax-seal absolute -top-1 -end-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-[var(--nb-ink-on-seal)]">
                     {formatNumber(unlockedNoteIds.length, locale)}
                   </span>
                 </button>
@@ -393,25 +395,28 @@ export function GameHud() {
           </div>
 
           {/* End Corner: Compact Walnut Undo / Redo Capsule */}
-          <div className="nb-wood-rail pointer-events-auto flex items-center rounded-2xl p-0.5 text-[#f7efe2]">
+          <div className="nb-wood-rail pointer-events-auto flex items-center rounded-2xl p-0.5 text-[var(--nb-ink-on-wood)]">
             <button
               type="button"
               onClick={undo}
               disabled={!canUndo}
               aria-label={copy.undo}
               title={copy.undo}
-              className="flex h-12 w-12 items-center justify-center rounded-xl transition active:scale-95 enabled:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+              className="nb-tactile flex h-12 w-12 items-center justify-center rounded-xl enabled:hover:bg-[var(--nb-wood-btn-hover)] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <UndoIcon className="h-4 w-4" />
             </button>
-            <div className="h-5 w-px bg-[#f0cf89]/25" aria-hidden="true" />
+            <div
+              className="h-5 w-px bg-[var(--nb-brass-line)]"
+              aria-hidden="true"
+            />
             <button
               type="button"
               onClick={redo}
               disabled={!canRedo}
               aria-label={copy.redo}
               title={copy.redo}
-              className="flex h-12 w-12 items-center justify-center rounded-xl transition active:scale-95 enabled:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+              className="nb-tactile flex h-12 w-12 items-center justify-center rounded-xl enabled:hover:bg-[var(--nb-wood-btn-hover)] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <RedoIcon className="h-4 w-4" />
             </button>
@@ -429,14 +434,14 @@ export function GameHud() {
         <div className="flex justify-center px-2">
           <div
             role="alert"
-            className="nb-paper-sheet pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl border-[#a94732]/45 px-3.5 py-2 text-xs font-semibold text-[#7e2818]"
+            className="nb-paper-sheet nb-anim-pop pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl border-[var(--nb-terracotta-border)] px-3.5 py-2 text-xs font-semibold text-[var(--nb-terracotta-ink)]"
           >
             <span className="flex-1 leading-snug">{storageWarning}</span>
             <button
               type="button"
               onClick={dismissStorageWarning}
               aria-label={copy.dismissStorageWarning}
-              className="flex h-12 min-w-12 items-center justify-center rounded-xl text-[#2c1f16] hover:bg-black/5"
+              className="nb-tactile flex h-12 min-w-12 items-center justify-center rounded-xl text-[var(--nb-ink)] hover:bg-[var(--nb-ink-hover)]"
             >
               ✕
             </button>
@@ -453,10 +458,10 @@ export function GameHud() {
             onClick={dismissToast}
             role="status"
             aria-live="polite"
-            className={`nb-paper-card pointer-events-auto min-h-12 max-w-sm rounded-2xl px-4 py-2 text-xs font-bold leading-snug transition active:scale-95 ${
+            className={`nb-paper-card nb-anim-pop nb-tactile pointer-events-auto min-h-12 max-w-sm rounded-2xl px-4 py-2 text-xs font-bold leading-snug ${
               toast.tone === 'warning'
-                ? 'border-[#a94732]/55 text-[#8a2e1d]'
-                : 'border-[#c5923a]/55 text-[#2c1f16]'
+                ? 'border-[var(--nb-terracotta-border)] text-[var(--nb-terracotta-ink)]'
+                : 'border-[var(--nb-brass-border-soft)] text-[var(--nb-ink)]'
             }`}
           >
             {toast.text}
@@ -468,13 +473,13 @@ export function GameHud() {
 
         {/* Dismissible room-state-aware contextual tip */}
         {showContextualTip && (
-          <div className="nb-paper-card pointer-events-auto flex max-w-[21.5rem] items-center gap-1 rounded-2xl ps-3.5 pe-0.5 py-0.5 text-[11px] font-semibold leading-snug text-[#2c1f16] sm:max-w-md">
+          <div className="nb-paper-card nb-anim-pop pointer-events-auto flex max-w-[21.5rem] items-center gap-1 rounded-2xl ps-3.5 pe-0.5 py-0.5 text-[11px] font-semibold leading-snug text-[var(--nb-ink)] sm:max-w-md">
             <span className="py-1.5 text-start">{activeToolTip}</span>
             <button
               type="button"
               onClick={dismissToolTip}
               aria-label={copy.dismissTip}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[#5c4736] hover:bg-black/5"
+              className="nb-tactile flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[var(--nb-ink-muted)] hover:bg-[var(--nb-ink-hover)]"
             >
               ✕
             </button>
@@ -486,13 +491,13 @@ export function GameHud() {
           <div
             role="status"
             aria-live="polite"
-            className="nb-paper-card pointer-events-none flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-xs font-bold text-[#2c1f16]"
+            className="nb-paper-card nb-anim-pop pointer-events-none flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-xs font-bold text-[var(--nb-ink)]"
           >
             <span
               className={
                 progress.trash.completed >= progress.trash.total
-                  ? 'text-[#3f6647]'
-                  : 'text-[#a94732]'
+                  ? 'text-[var(--nb-sage)]'
+                  : 'text-[var(--nb-terracotta)]'
               }
               aria-hidden="true"
             >
@@ -515,7 +520,7 @@ export function GameHud() {
             <button
               type="button"
               onClick={triggerSurfaceHint}
-              className="nb-brass-btn pointer-events-auto flex min-h-12 items-center gap-1.5 rounded-2xl px-4 text-xs font-bold transition active:scale-95"
+              className="nb-brass-btn nb-anim-pop nb-tactile pointer-events-auto flex min-h-12 items-center gap-1.5 rounded-2xl px-4 text-xs font-bold"
             >
               <span aria-hidden="true">✦</span>
               <span>{copy.findRemainingStain}</span>
@@ -527,9 +532,9 @@ export function GameHud() {
           <div
             role="group"
             aria-label={copy.paintSwatchesLabel}
-            className="nb-paper-card no-scrollbar pointer-events-auto relative flex max-w-full items-center gap-1 overflow-x-auto touch-pan-x rounded-2xl px-2 py-1"
+            className="nb-paper-card nb-anim-pop no-scrollbar pointer-events-auto relative flex max-w-full items-center gap-1 overflow-x-auto touch-pan-x rounded-2xl px-2 py-1"
           >
-            <span className="hidden shrink-0 px-1 text-xs font-bold text-[#4a3423] sm:inline">
+            <span className="hidden shrink-0 px-1 text-xs font-bold text-[var(--nb-ink-secondary)] sm:inline">
               {activeSwatch ? getLocalizedSwatchName(activeSwatch, locale) : ''}
             </span>
             <div className="flex items-center gap-0.5">
@@ -545,14 +550,14 @@ export function GameHud() {
                     aria-label={swatchLabel}
                     aria-pressed={isSelected}
                     title={swatchLabel}
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
+                    className={`nb-tactile flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
                       isSelected
-                        ? 'bg-[#3d281b]/12 ring-2 ring-[#a94732]'
-                        : 'hover:bg-black/5'
+                        ? 'bg-[var(--nb-wood-tint-soft)] ring-2 ring-[var(--nb-terracotta)]'
+                        : 'hover:bg-[var(--nb-ink-hover)]'
                     }`}
                   >
                     <span
-                      className="h-7 w-7 rounded-full border border-black/25 shadow-inner"
+                      className="h-7 w-7 rounded-full border border-[var(--nb-ink-ring)] shadow-inner"
                       style={{ backgroundColor: swatch.color }}
                     />
                   </button>
@@ -562,7 +567,7 @@ export function GameHud() {
             {progress.painting.completed < progress.painting.total && (
               <>
                 <div
-                  className="h-6 w-px shrink-0 bg-[#7a5838]/25"
+                  className="h-6 w-px shrink-0 bg-[var(--nb-paper-border)]"
                   aria-hidden="true"
                 />
                 <button
@@ -570,7 +575,7 @@ export function GameHud() {
                   onClick={triggerSurfaceHint}
                   aria-label={copy.findUnpaintedSpot}
                   title={copy.findUnpaintedSpot}
-                  className="nb-brass-btn flex h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-bold transition active:scale-95"
+                  className="nb-brass-btn nb-tactile flex h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-bold"
                 >
                   <span aria-hidden="true">✦</span>
                   <span className="hidden sm:inline">
@@ -584,15 +589,18 @@ export function GameHud() {
 
         {/* Cream Paper Selected Furniture Bar when Hand selects a movable piece */}
         {activeTool === 'hand' && selectedEntity && selectedItem && (
-          <div className="nb-paper-card pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-2xl px-2.5 py-1.5 text-[#2c1f16]">
-            <span className="px-1.5 text-xs font-bold text-[#2c1f16]">
+          <div className="nb-paper-card nb-anim-pop pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-2xl px-2.5 py-1.5 text-[var(--nb-ink)]">
+            <span className="px-1.5 text-xs font-bold text-[var(--nb-ink)]">
               {getLocalizedItemName(selectedItem, locale)}
             </span>
-            <div className="h-5 w-px bg-[#7a5838]/25" aria-hidden="true" />
+            <div
+              className="h-5 w-px bg-[var(--nb-paper-border)]"
+              aria-hidden="true"
+            />
             <button
               type="button"
               onClick={() => openInspectMode(selectedEntity.instanceId)}
-              className="nb-brass-btn flex min-h-12 items-center gap-1 rounded-xl px-2.5 text-xs font-bold transition active:scale-95"
+              className="nb-brass-btn nb-tactile flex min-h-12 items-center gap-1 rounded-xl px-2.5 text-xs font-bold"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -613,7 +621,7 @@ export function GameHud() {
               type="button"
               onClick={() => rotateSelectedEntity('cw')}
               disabled={!selectedItem.rotatable}
-              className="flex min-h-12 items-center gap-1 rounded-xl border border-[#7a5838]/25 bg-white/75 px-2.5 text-xs font-bold text-[#2c1f16] transition active:scale-95 enabled:hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="nb-tactile flex min-h-12 items-center gap-1 rounded-xl border border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] px-2.5 text-xs font-bold text-[var(--nb-ink)] enabled:hover:bg-[var(--nb-paper-highlight)] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -634,14 +642,14 @@ export function GameHud() {
               type="button"
               onClick={stashSelectedEntity}
               disabled={!canStashSelected}
-              className="flex min-h-12 items-center gap-1 rounded-xl border border-[#7a5838]/25 bg-white/75 px-2.5 text-xs font-bold text-[#2c1f16] transition active:scale-95 enabled:hover:bg-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="nb-tactile flex min-h-12 items-center gap-1 rounded-xl border border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] px-2.5 text-xs font-bold text-[var(--nb-ink)] enabled:hover:bg-[var(--nb-paper-highlight)] disabled:cursor-not-allowed disabled:opacity-35"
             >
               {copy.selectedStash}
             </button>
             <button
               type="button"
               onClick={() => selectEntity(null)}
-              className="nb-wood-rail min-h-12 rounded-xl px-3 text-xs font-bold text-[#f7efe2] transition active:scale-95"
+              className="nb-wood-rail nb-tactile min-h-12 rounded-xl px-3 text-xs font-bold text-[var(--nb-ink-on-wood)]"
             >
               {copy.done}
             </button>
@@ -653,7 +661,7 @@ export function GameHud() {
           aria-label={copy.toolsNavLabel}
           className="flex max-w-full justify-center"
         >
-          <div className="nb-wood-rail no-scrollbar pointer-events-auto flex items-center gap-0 overflow-x-auto touch-pan-x rounded-2xl p-0.5 text-[#f7efe2] sm:gap-1 sm:p-1.5">
+          <div className="nb-wood-rail no-scrollbar pointer-events-auto flex items-center gap-0 overflow-x-auto touch-pan-x rounded-2xl p-0.5 text-[var(--nb-ink-on-wood)] sm:gap-1 sm:p-1.5">
             {ALL_TOOL_IDS.map((toolId) => {
               const isActive = activeTool === toolId;
               return (
@@ -662,10 +670,10 @@ export function GameHud() {
                   type="button"
                   onClick={() => selectTool(toolId)}
                   aria-pressed={isActive}
-                  className={`flex min-h-[48px] min-w-[48px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1 transition active:scale-95 sm:min-w-[56px] sm:px-2 sm:py-1.5 ${
+                  className={`nb-tactile flex min-h-[48px] min-w-[48px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1 sm:min-w-[56px] sm:px-2 sm:py-1.5 ${
                     isActive
-                      ? 'nb-wood-slot-active text-[#fce8be]'
-                      : 'border-transparent text-[#e8dcc8] hover:bg-white/10'
+                      ? 'nb-wood-slot-active text-[var(--nb-brass-bright)]'
+                      : 'border-transparent text-[var(--nb-ink-on-wood-soft)] hover:bg-[var(--nb-wood-btn-hover)]'
                   }`}
                 >
                   {TOOL_ICONS[toolId]}
@@ -677,7 +685,7 @@ export function GameHud() {
             })}
 
             <div
-              className="mx-0.5 h-7 w-px shrink-0 bg-[#f0cf89]/25"
+              className="mx-0.5 h-7 w-px shrink-0 bg-[var(--nb-brass-line)]"
               aria-hidden="true"
             />
 
@@ -685,10 +693,10 @@ export function GameHud() {
               type="button"
               onClick={() => setDecorDrawerOpen(!isDecorDrawerOpen)}
               aria-pressed={isDecorDrawerOpen}
-              className={`relative flex min-h-[48px] min-w-[48px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1 transition active:scale-95 sm:min-w-[56px] sm:px-2 sm:py-1.5 ${
+              className={`nb-tactile relative flex min-h-[48px] min-w-[48px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1 sm:min-w-[56px] sm:px-2 sm:py-1.5 ${
                 isDecorDrawerOpen
-                  ? 'nb-wood-slot-active text-[#fce8be]'
-                  : 'border-transparent text-[#f0cf89] hover:bg-white/10'
+                  ? 'nb-wood-slot-active text-[var(--nb-brass-bright)]'
+                  : 'border-transparent text-[var(--nb-brass-soft)] hover:bg-[var(--nb-wood-btn-hover)]'
               }`}
             >
               <DecorBoxIcon className="h-5 w-5" />
@@ -696,7 +704,7 @@ export function GameHud() {
                 {copy.decorDockLabel}
               </span>
               {stashedCount > 0 && (
-                <span className="nb-wax-seal absolute top-0.5 end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-[#fdf6eb]">
+                <span className="nb-wax-seal absolute top-0.5 end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-[var(--nb-ink-on-seal)]">
                   {formatNumber(stashedCount, locale)}
                 </span>
               )}

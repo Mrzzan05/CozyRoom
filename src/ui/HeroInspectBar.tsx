@@ -31,7 +31,7 @@ export function HeroInspectBar({ item }: { readonly item: CatalogItem }) {
       {/* Top Walnut Rail: Inspect badge + 3-Mood brass switcher */}
       <div className="flex flex-col items-start gap-1">
         <div className="flex w-full items-center justify-between gap-2">
-          <div className="nb-wood-rail pointer-events-auto inline-flex min-h-12 items-center gap-1.5 rounded-2xl px-3.5 text-xs font-bold text-[#f0cf89]">
+          <div className="nb-wood-rail nb-anim-pop pointer-events-auto inline-flex min-h-12 items-center gap-1.5 rounded-2xl px-3.5 text-xs font-bold text-[var(--nb-brass-soft)]">
             <span aria-hidden="true">✦</span>
             <span>
               {isHero ? copy.inspectHeroBadge : copy.inspectCloseupBadge}
@@ -41,7 +41,7 @@ export function HeroInspectBar({ item }: { readonly item: CatalogItem }) {
           <div
             role="group"
             aria-label={copy.moodGroupLabel}
-            className="nb-wood-rail pointer-events-auto flex items-center gap-0.5 rounded-2xl p-1 text-[#f7efe2]"
+            className="nb-wood-rail nb-anim-pop pointer-events-auto flex items-center gap-0.5 rounded-2xl p-1 text-[var(--nb-ink-on-wood)]"
           >
             {ALL_MOOD_IDS.map((moodId) => {
               const active = activeMood === moodId;
@@ -54,10 +54,10 @@ export function HeroInspectBar({ item }: { readonly item: CatalogItem }) {
                   aria-pressed={active}
                   aria-label={copy.moodCycleLabel(moodLabel)}
                   title={moodLabel}
-                  className={`flex h-12 min-w-12 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition active:scale-95 ${
+                  className={`nb-tactile flex h-12 min-w-12 items-center justify-center rounded-xl border px-2 text-xs font-semibold ${
                     active
-                      ? 'nb-wood-slot-active text-[#fce8be]'
-                      : 'border-transparent text-[#e8dcc8] hover:bg-white/10'
+                      ? 'nb-wood-slot-active text-[var(--nb-brass-bright)]'
+                      : 'border-transparent text-[var(--nb-ink-on-wood-soft)] hover:bg-[var(--nb-wood-btn-hover)]'
                   }`}
                 >
                   {MOOD_ICONS[moodId]}
@@ -70,22 +70,24 @@ export function HeroInspectBar({ item }: { readonly item: CatalogItem }) {
       </div>
 
       {/* Bottom Taped Cream Sketchbook Craft Card */}
-      <div className="nb-paper-sheet pointer-events-auto relative mx-auto flex w-full max-w-md flex-col gap-2.5 rounded-3xl p-4">
+      <div className="nb-paper-sheet nb-anim-sheet-up pointer-events-auto relative mx-auto flex w-full max-w-md flex-col gap-2.5 rounded-3xl p-4 pt-5">
         <div
           aria-hidden="true"
-          className="nb-washi-tape pointer-events-none mx-auto -mt-6 mb-0.5 h-3.5 w-20 -rotate-2 rounded-[2px]"
+          className="nb-washi-tape pointer-events-none absolute -top-2 inset-x-0 mx-auto h-3.5 w-20 -rotate-2 rounded-[2px]"
         />
 
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold tracking-wide text-[#2c1f16]">
+            <h2 className="text-sm font-bold tracking-wide text-[var(--nb-ink)]">
               {itemName}
             </h2>
-            <span className="rounded-full border border-[#7a5838]/25 bg-[#ebe0ce] px-2.5 py-0.5 text-[10px] font-semibold text-[#5a3b22]">
+            <span className="rounded-full border border-[var(--nb-paper-border)] bg-[var(--nb-paper-pill)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--nb-ink-heading)]">
               {copy.inspectGestureHint}
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-[#4f3b2b]">{storyNote}</p>
+          <p className="text-xs leading-relaxed text-[var(--nb-ink-secondary)]">
+            {storyNote}
+          </p>
         </div>
 
         <div className="flex items-center justify-end gap-2">
@@ -93,10 +95,10 @@ export function HeroInspectBar({ item }: { readonly item: CatalogItem }) {
             type="button"
             onClick={toggleInspectAutoSpin}
             aria-pressed={inspectAutoSpin}
-            className={`flex min-h-12 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 ${
+            className={`nb-tactile flex min-h-12 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold ${
               inspectAutoSpin
-                ? 'border-[#3d281b] bg-[#3d281b] text-[#f0cf89]'
-                : 'border-[#7a5838]/30 bg-white/75 text-[#2c1f16] hover:bg-[#8a603a]/10'
+                ? 'border-[var(--nb-walnut-dark)] bg-[var(--nb-walnut-dark)] text-[var(--nb-brass-soft)]'
+                : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-ink)] hover:bg-[var(--nb-ink-hover)]'
             }`}
           >
             <svg
@@ -120,7 +122,7 @@ export function HeroInspectBar({ item }: { readonly item: CatalogItem }) {
           <button
             type="button"
             onClick={closeInspectMode}
-            className="nb-brass-btn flex min-h-12 items-center rounded-xl px-4 text-xs font-bold transition active:scale-95"
+            className="nb-brass-btn nb-tactile flex min-h-12 items-center rounded-xl px-4 text-xs font-bold"
           >
             {copy.inspectBackToRoom}
           </button>

@@ -3,7 +3,7 @@
   "meta": {
     "themeName": "Cozy Room — Hybrid Renovation Notebook",
     "persianName": "دفترچه‌ی بازسازی",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "locked",
     "sourceMoodboards": [
       "docs/ui-concepts/concept_a_field_sketchbook.jpg",
@@ -17,24 +17,50 @@
   "colors": {
     "wood": {
       "walnutDeep": { "value": "#342217", "cssVar": "--nb-walnut-deep", "role": "Deepest carved walnut rail base & primary dark wood fill" },
+      "walnutDark": { "value": "#3d281b", "cssVar": "--nb-walnut-dark", "role": "Dark walnut active tabs, badges & control icons on cream paper" },
       "walnutMid": { "value": "#4a3122", "cssVar": "--nb-walnut-mid", "role": "Mid-tone honey-walnut wood surface" },
       "walnutLight": { "value": "#644530", "cssVar": "--nb-walnut-light", "role": "Warm wood top bevel & hover highlight" },
       "walnutRailTop": { "value": "#523827", "cssVar": "--nb-walnut-rail-top", "role": "Top gradient edge of carved walnut rail" },
       "walnutRailBottom": { "value": "#322015", "cssVar": "--nb-walnut-rail-bottom", "role": "Bottom gradient edge of carved walnut rail" },
-      "walnutCanvasBg": { "value": "#241913", "cssVar": "--nb-canvas-bg", "role": "Warm espresso app root backdrop (never pure black)" }
+      "walnutCanvasBg": { "value": "#241913", "cssVar": "--nb-canvas-bg", "role": "Warm espresso app root backdrop (never pure black)" },
+      "woodTrack": { "value": "rgba(24, 14, 8, 0.44)", "cssVar": "--nb-wood-track", "role": "Carved progress bar groove inside dark walnut rail" },
+      "woodClamp": { "value": "rgba(61, 40, 27, 0.45)", "cssVar": "--nb-wood-clamp", "role": "Clipboard clamp handle detail on kraft header" },
+      "woodTintSoft": { "value": "rgba(61, 40, 27, 0.12)", "cssVar": "--nb-wood-tint-soft", "role": "Selected swatch background highlight on cream paper" },
+      "woodSubtleBorder": { "value": "rgba(240, 207, 137, 0.20)", "cssVar": "--nb-wood-subtle-border", "role": "Subtle warm brass hairline on dark walnut icons" },
+      "woodBtnBg": { "value": "rgba(255, 248, 235, 0.08)", "cssVar": "--nb-wood-btn-bg", "role": "Subtle translucent cream control fill on dark walnut" },
+      "woodBtnHover": { "value": "rgba(255, 248, 235, 0.14)", "cssVar": "--nb-wood-btn-hover", "role": "Hover tint for controls on dark walnut rails" },
+      "woodBtnBorder": { "value": "rgba(255, 248, 235, 0.18)", "cssVar": "--nb-wood-btn-border", "role": "Subtle cream hairline border for secondary buttons on dark walnut" }
     },
     "brass": {
       "brass": { "value": "#d9a84e", "cssVar": "--nb-brass", "role": "Primary antique brass inlay, focus ring & active accent" },
       "brassSoft": { "value": "#f0cf89", "cssVar": "--nb-brass-soft", "role": "Light brass icons/labels on dark walnut rails" },
+      "brassBright": { "value": "#fce8be", "cssVar": "--nb-brass-bright", "role": "Bright active brass icon/label in recessed walnut slot" },
       "brassDeep": { "value": "#8a6020", "cssVar": "--nb-brass-deep", "role": "Pressed brass border & engraved groove edge" },
-      "brassButtonTop": { "value": "#e2b862", "cssVar": "--nb-brass-btn-top", "role": "Antique brass pill CTA top sheen" },
-      "brassButtonBottom": { "value": "#c5923a", "cssVar": "--nb-brass-btn-bottom", "role": "Antique brass pill CTA base tone" }
+      "brassButtonTop": { "value": "#e2b862", "cssVar": "--nb-brass-btn-top", "role": "Antique brass pill CTA top sheen & HUD progress fill" },
+      "brassButtonBottom": { "value": "#c5923a", "cssVar": "--nb-brass-btn-bottom", "role": "Antique brass pill CTA base tone" },
+      "brassProgress": { "value": "#c5843b", "cssVar": "--nb-brass-progress", "role": "Warm ochre-brass progress bar fill on cream paper" },
+      "brassLine": { "value": "rgba(240, 207, 137, 0.25)", "cssVar": "--nb-brass-line", "role": "Hairline brass divider inside walnut rails" },
+      "brassRing": { "value": "rgba(240, 207, 137, 0.70)", "cssVar": "--nb-brass-ring", "role": "Active Polaroid frame toggle ring on dark wood" },
+      "brassBorderSoft": { "value": "rgba(197, 146, 58, 0.50)", "cssVar": "--nb-brass-border-soft", "role": "Memory quote accent stripe & neutral toast border" },
+      "brassBorderMuted": { "value": "rgba(197, 132, 59, 0.45)", "cssVar": "--nb-brass-border-muted", "role": "Stashed item card accent border" }
     },
     "paper": {
       "paper": { "value": "#f6efe2", "cssVar": "--nb-paper", "role": "Primary cotton sketchbook sheet & dot-grid field" },
       "paperBright": { "value": "#fdfaf4", "cssVar": "--nb-paper-bright", "role": "Polaroid print highlight & active card face" },
+      "paperHighlight": { "value": "#fffaf0", "cssVar": "--nb-paper-highlight", "role": "Warm cream hover surface on interactive paper cards" },
       "paperWarm": { "value": "#efe4d0", "cssVar": "--nb-paper-warm", "role": "Warm recessed tab bar & secondary card strip" },
+      "paperPill": { "value": "#ebe0ce", "cssVar": "--nb-paper-pill", "role": "Subtle recessed pill on cream paper (room preview, gesture hint)" },
+      "paperRecessed": { "value": "#e7dac5", "cssVar": "--nb-paper-recessed", "role": "Muted toggle surface & Polaroid frame placeholder" },
+      "paperTrack": { "value": "#dfd2be", "cssVar": "--nb-paper-track", "role": "Progress bar & range slider track on cotton paper" },
+      "paperCardWell": { "value": "#f5ecdc", "cssVar": "--nb-paper-card-well", "role": "Polaroid thumbnail well inside catalog cards" },
       "paperEdge": { "value": "#d8c6aa", "cssVar": "--nb-paper-edge", "role": "Deckle card border & divider tone" },
+      "paperBorder": { "value": "rgba(122, 88, 56, 0.25)", "cssVar": "--nb-paper-border", "role": "Standard warm sepia hairline border on paper" },
+      "paperBorderSubtle": { "value": "rgba(122, 88, 56, 0.14)", "cssVar": "--nb-paper-border-subtle", "role": "Soft divider line inside lists & tab headers" },
+      "paperBorderStrong": { "value": "rgba(122, 88, 56, 0.38)", "cssVar": "--nb-paper-border-strong", "role": "Unchecked checkbox & tactile frame stroke" },
+      "paperSurfaceFrosted": { "value": "rgba(253, 250, 244, 0.92)", "cssVar": "--nb-paper-surface-frosted", "role": "Mount tag & rubber stamp backing over imagery" },
+      "paperCardTint": { "value": "rgba(253, 250, 244, 0.78)", "cssVar": "--nb-paper-card-tint", "role": "Translucent bright cotton chip/button fill on cream paper" },
+      "paperWarmSoft": { "value": "rgba(239, 228, 208, 0.74)", "cssVar": "--nb-paper-warm-soft", "role": "Translucent warm cream tab header strip" },
+      "paperFrameMark": { "value": "rgba(246, 239, 226, 0.78)", "cssVar": "--nb-paper-frame-mark", "role": "Photo mode corner viewfinder crop marks" },
       "kraft": { "value": "#cfa97c", "cssVar": "--nb-kraft", "role": "Natural kraft cardboard clipboard header & backing" },
       "kraftLight": { "value": "#d7b68a", "cssVar": "--nb-kraft-light", "role": "Kraft gradient top edge" },
       "kraftDeep": { "value": "#c49e6f", "cssVar": "--nb-kraft-deep", "role": "Kraft gradient lower edge" }
@@ -42,22 +68,51 @@
     "ink": {
       "ink": { "value": "#2c1f16", "cssVar": "--nb-ink", "role": "Primary dark sepia ink on cotton paper (WCAG AAA)" },
       "inkSecondary": { "value": "#473425", "cssVar": "--nb-ink-secondary", "role": "Body copy & handwritten memory notes on paper" },
+      "inkHeading": { "value": "#5a3b22", "cssVar": "--nb-ink-heading", "role": "Warm chestnut section headings & small labels on paper" },
       "inkMuted": { "value": "#675240", "cssVar": "--nb-ink-muted", "role": "Subtitles, hints & secondary metadata (WCAG AA on paper)" },
+      "inkWarmAccent": { "value": "#8a5d32", "cssVar": "--nb-ink-warm-accent", "role": "Warm bronze utility icons & checklist bullets on paper" },
+      "inkCopper": { "value": "#8a4526", "cssVar": "--nb-ink-copper", "role": "Copper-sienna envelope badge, slider accent & active task counts" },
       "inkOnWood": { "value": "#f7efe2", "cssVar": "--nb-ink-on-wood", "role": "High-contrast warm cream label on walnut rails" },
-      "inkOnBrass": { "value": "#24160c", "cssVar": "--nb-ink-on-brass", "role": "High-contrast sepia ink on antique brass buttons" }
+      "inkOnWoodBright": { "value": "#fcefd7", "cssVar": "--nb-ink-on-wood-bright", "role": "High-contrast room title on top walnut rail" },
+      "inkOnWoodSoft": { "value": "#e8dcc8", "cssVar": "--nb-ink-on-wood-soft", "role": "Inactive tool icons & telemetry values on dark wood" },
+      "inkOnWoodMuted": { "value": "#cbb9a0", "cssVar": "--nb-ink-on-wood-muted", "role": "Secondary telemetry metadata on dark wood" },
+      "inkOnBrass": { "value": "#24160c", "cssVar": "--nb-ink-on-brass", "role": "High-contrast sepia ink on antique brass buttons" },
+      "inkOnSeal": { "value": "#fdf6eb", "cssVar": "--nb-ink-on-seal", "role": "Crisp cream ink on crimson-terracotta wax seals & badges" },
+      "inkHover": { "value": "rgba(138, 96, 58, 0.10)", "cssVar": "--nb-ink-hover", "role": "Warm sepia hover wash on cotton paper (never neutral black)" },
+      "inkHoverStrong": { "value": "rgba(61, 40, 27, 0.14)", "cssVar": "--nb-ink-hover-strong", "role": "Close button hover wash on kraft headers" },
+      "inkRing": { "value": "rgba(61, 40, 27, 0.24)", "cssVar": "--nb-ink-ring", "role": "Warm espresso outline for color swatches & fallback dots" }
     },
     "accents": {
       "terracotta": { "value": "#a94732", "cssVar": "--nb-terracotta", "role": "Pressed wax seal, progress highlight & warm error/alert" },
       "terracottaBright": { "value": "#c85a42", "cssVar": "--nb-terracotta-bright", "role": "Wax seal specular highlight" },
-      "terracottaDeep": { "value": "#7d2c1d", "cssVar": "--nb-terracotta-deep", "role": "Wax seal pressed bevel shadow" },
+      "terracottaHover": { "value": "#933b28", "cssVar": "--nb-terracotta-hover", "role": "Terracotta destructive CTA hover state" },
+      "terracottaDeep": { "value": "#7d2c1d", "cssVar": "--nb-terracotta-deep", "role": "Wax seal pressed bevel shadow & destructive border" },
+      "terracottaInk": { "value": "#8a2e1d", "cssVar": "--nb-terracotta-ink", "role": "High-contrast terracotta text on cream alerts & danger rows" },
+      "terracottaSoft": { "value": "rgba(169, 71, 50, 0.12)", "cssVar": "--nb-terracotta-soft", "role": "Soft terracotta fill for alerts, danger & muted status badges" },
+      "terracottaSoftHover": { "value": "rgba(169, 71, 50, 0.20)", "cssVar": "--nb-terracotta-soft-hover", "role": "Hover tint for terracotta danger surface" },
+      "terracottaBorder": { "value": "rgba(169, 71, 50, 0.40)", "cssVar": "--nb-terracotta-border", "role": "Alert, warning toast & danger card border" },
       "sage": { "value": "#3f6647", "cssVar": "--nb-sage", "role": "Restored rubber stamp, completed checkmarks & botanical badge" },
+      "sageBright": { "value": "#7ec88a", "cssVar": "--nb-sage-bright", "role": "100% restored progress groove highlight on dark walnut rail" },
+      "sageInk": { "value": "#26472c", "cssVar": "--nb-sage-ink", "role": "High-contrast deep botanical ink on sage status pills" },
+      "sageSoft": { "value": "rgba(63, 102, 71, 0.14)", "cssVar": "--nb-sage-soft", "role": "Soft sage fill for enabled toggles & completed checklist banner" },
+      "sageBorder": { "value": "rgba(63, 102, 71, 0.35)", "cssVar": "--nb-sage-border", "role": "Enabled audio & completion box border" },
+      "sageBadgeWood": { "value": "rgba(63, 102, 71, 0.48)", "cssVar": "--nb-sage-badge-wood", "role": "IDLE indicator badge on dark walnut Perf HUD" },
+      "sageOnWood": { "value": "#d8f3dc", "cssVar": "--nb-sage-on-wood", "role": "IDLE indicator text on dark walnut Perf HUD" },
       "washiOchre": { "value": "rgba(232, 215, 174, 0.84)", "cssVar": "--nb-washi-ochre", "role": "Translucent ochre masking tape strip" },
       "washiSage": { "value": "rgba(194, 211, 187, 0.84)", "cssVar": "--nb-washi-sage", "role": "Translucent sage masking tape strip" }
     },
     "scrim": {
+      "drawerBackdrop": { "value": "rgba(28, 18, 11, 0.48)", "cssVar": "--nb-scrim-drawer", "role": "Warm espresso backdrop behind bottom drawers" },
       "modalBackdrop": { "value": "rgba(28, 18, 11, 0.56)", "cssVar": "--nb-scrim-modal", "role": "Warm espresso modal backdrop (strictly never pure #000)" },
+      "modalBackdropStrong": { "value": "rgba(28, 18, 11, 0.62)", "cssVar": "--nb-scrim-modal-strong", "role": "Deeper espresso backdrop for destructive & celebration dialogs" },
       "splashTop": { "value": "rgba(35, 22, 14, 0.55)", "cssVar": "--nb-scrim-splash-top", "role": "Upper splash legibility scrim" },
+      "splashMid": { "value": "rgba(35, 22, 14, 0.24)", "cssVar": "--nb-scrim-splash-mid", "role": "Center splash diorama clear-window veil" },
       "splashBottom": { "value": "rgba(35, 22, 14, 0.75)", "cssVar": "--nb-scrim-splash-bottom", "role": "Lower splash card grounding scrim" }
+    },
+    "roomPostcardGradients": {
+      "atticNook": { "className": ".nb-room-card-attic", "value": "linear-gradient(145deg, #f3d8b8 0%, #d89b6d 60%, #7d4e38 100%)" },
+      "sunroomStudio": { "className": ".nb-room-card-sunroom", "value": "linear-gradient(145deg, #dce8d4 0%, #9ab596 58%, #4d6b50 100%)" },
+      "default": { "className": ".nb-room-card-default", "value": "linear-gradient(145deg, #ead8bf 0%, #c19a74 100%)" }
     },
     "moodHarmony3D": {
       "morning": { "sky": "#F6FAFF", "bounce": "#DFBC96", "sun": "#FFF4DC" },
@@ -107,8 +162,12 @@
     "waxSeal": { "className": ".nb-wax-seal", "radius": "9999px" },
     "rubberStamp": { "className": ".nb-rubber-stamp", "border": "1.5px solid currentColor", "letterSpacing": "0.03em" },
     "brassButton": { "className": ".nb-brass-btn", "border": "1px solid #8a6020", "radiusPx": 12 },
+    "rangeSlider": { "className": ".nb-range-slider", "thumbDiameterPx": 18, "trackHeightPx": 6 },
     "paperGrainSpec": {
-      "notes": "When adding tactile paper grain overlay, use inline lightweight SVG feTurbulence data-URI at 0.03-0.05 opacity or subtle CSS radial stipple (zero external network fetches, zero heavy WebView filter repaints)."
+      "cssVar": "--nb-paper-grain",
+      "tileSizePx": 120,
+      "opacity": 0.04,
+      "notes": "Static inline SVG feTurbulence data-URI decoded once by WebView into a tiny tiled texture (zero network fetch, zero per-frame filter repaint)."
     }
   },
   "shadows": {
@@ -129,8 +188,11 @@
   "motion": {
     "springSettle": "cubic-bezier(0.22, 1.18, 0.36, 1)",
     "tactilePress": "cubic-bezier(0.2, 0.8, 0.2, 1)",
-    "drawerEnterMs": 220,
+    "drawerEnterMs": 240,
+    "modalPopMs": 210,
+    "backdropFadeMs": 160,
     "pressScale": 0.96,
+    "classes": [".nb-anim-sheet-up", ".nb-anim-pop", ".nb-anim-fade", ".nb-tactile"],
     "reducedMotionClass": ".nb-reduced-motion"
   },
   "qualityGateForbidden": {

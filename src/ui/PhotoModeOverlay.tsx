@@ -55,13 +55,13 @@ export function PhotoModeOverlay() {
       {includePostcardFrame ? (
         <div
           aria-hidden="true"
-          className="flex w-full items-start justify-between px-1 pt-1"
+          className="nb-anim-fade flex w-full items-start justify-between px-1 pt-1"
         >
-          <span className="h-5 w-5 border-t-2 border-s-2 border-[#f6efe2]/75" />
-          <span className="nb-paper-card rounded-full px-3 py-1 text-[11px] font-bold text-[#2c1f16] opacity-90">
+          <span className="h-5 w-5 border-t-2 border-s-2 border-[var(--nb-paper-frame-mark)]" />
+          <span className="nb-paper-card rounded-full px-3 py-1 text-[11px] font-bold text-[var(--nb-ink)] opacity-90">
             {localizedRoomName}
           </span>
-          <span className="h-5 w-5 border-t-2 border-e-2 border-[#f6efe2]/75" />
+          <span className="h-5 w-5 border-t-2 border-e-2 border-[var(--nb-paper-frame-mark)]" />
         </div>
       ) : (
         <div />
@@ -72,13 +72,13 @@ export function PhotoModeOverlay() {
           <div
             role="status"
             aria-live="polite"
-            className="nb-paper-card pointer-events-auto rounded-2xl px-4 py-2 text-xs font-bold text-[#2c1f16]"
+            className="nb-paper-card nb-anim-pop pointer-events-auto rounded-2xl px-4 py-2 text-xs font-bold text-[var(--nb-ink)]"
           >
             {toast.text}
           </div>
         )}
 
-        <div className="nb-wood-rail pointer-events-auto flex w-full max-w-md flex-wrap items-center justify-between gap-1.5 rounded-2xl p-1.5 text-[#f7efe2]">
+        <div className="nb-wood-rail nb-anim-sheet-up pointer-events-auto flex w-full max-w-md flex-wrap items-center justify-between gap-1.5 rounded-2xl p-1.5 text-[var(--nb-ink-on-wood)]">
           <div
             role="group"
             aria-label={copy.moodGroupLabel}
@@ -95,10 +95,10 @@ export function PhotoModeOverlay() {
                   aria-pressed={active}
                   aria-label={copy.moodCycleLabel(moodLabel)}
                   title={moodLabel}
-                  className={`flex h-12 min-w-12 items-center justify-center rounded-xl border px-2 text-xs font-semibold transition active:scale-95 ${
+                  className={`nb-tactile flex h-12 min-w-12 items-center justify-center rounded-xl border px-2 text-xs font-semibold ${
                     active
-                      ? 'nb-wood-slot-active text-[#fce8be]'
-                      : 'border-transparent text-[#e8dcc8] hover:bg-white/10'
+                      ? 'nb-wood-slot-active text-[var(--nb-brass-bright)]'
+                      : 'border-transparent text-[var(--nb-ink-on-wood-soft)] hover:bg-[var(--nb-wood-btn-hover)]'
                   }`}
                 >
                   {MOOD_ICONS[moodId]}
@@ -111,10 +111,10 @@ export function PhotoModeOverlay() {
             type="button"
             onClick={() => setIncludePostcardFrame((prev) => !prev)}
             aria-pressed={includePostcardFrame}
-            className={`min-h-12 rounded-xl border px-3 text-xs font-semibold transition active:scale-95 ${
+            className={`nb-tactile min-h-12 rounded-xl border px-3 text-xs font-semibold ${
               includePostcardFrame
-                ? 'border-[#f0cf89]/70 bg-[#f6efe2] text-[#2c1f16]'
-                : 'border-white/15 bg-white/10 text-[#efe4d0]'
+                ? 'border-[var(--nb-brass-ring)] bg-[var(--nb-paper)] text-[var(--nb-ink)]'
+                : 'border-[var(--nb-wood-btn-border)] bg-[var(--nb-wood-btn-bg)] text-[var(--nb-paper-warm)] hover:bg-[var(--nb-wood-btn-hover)]'
             }`}
           >
             {copy.photoPostcardFrame}
@@ -125,7 +125,7 @@ export function PhotoModeOverlay() {
               type="button"
               disabled={isSaving}
               onClick={() => void handleSave()}
-              className="nb-brass-btn flex min-h-12 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition active:scale-95 disabled:opacity-60"
+              className="nb-brass-btn nb-tactile flex min-h-12 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold disabled:opacity-60"
             >
               <CameraIcon className="h-4 w-4" />
               <span>{isSaving ? copy.photoSaving : copy.photoSave}</span>
@@ -134,7 +134,7 @@ export function PhotoModeOverlay() {
             <button
               type="button"
               onClick={() => setShowcaseMode(false)}
-              className="flex min-h-12 items-center rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-[#f7efe2] transition active:scale-95 hover:bg-white/20"
+              className="nb-tactile flex min-h-12 items-center rounded-xl border border-[var(--nb-wood-btn-border)] bg-[var(--nb-wood-btn-bg)] px-3 text-xs font-semibold text-[var(--nb-ink-on-wood)] hover:bg-[var(--nb-wood-btn-hover)]"
             >
               {copy.photoExit}
             </button>

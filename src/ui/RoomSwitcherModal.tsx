@@ -38,7 +38,7 @@ export function RoomSwitcherModal() {
   return (
     <div
       onClick={closeModal}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#1c120b]/55 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
+      className="nb-anim-fade pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[var(--nb-scrim-modal)] pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
@@ -46,23 +46,25 @@ export function RoomSwitcherModal() {
         aria-modal="true"
         aria-labelledby="room-switcher-title"
         onClick={(e) => e.stopPropagation()}
-        className="nb-paper-sheet flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl"
+        className="nb-paper-sheet nb-anim-pop flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl"
       >
         <div className="nb-kraft-strip flex shrink-0 items-center justify-between px-4 py-3">
           <div>
             <h2
               id="room-switcher-title"
-              className="font-serif text-base font-bold text-[#2c1f16]"
+              className="font-serif text-base font-bold text-[var(--nb-ink)]"
             >
               {copy.neighborhoodTitle}
             </h2>
-            <p className="text-xs text-[#4a3423]">{copy.roomAutoSaveHint}</p>
+            <p className="text-xs text-[var(--nb-ink-secondary)]">
+              {copy.roomAutoSaveHint}
+            </p>
           </div>
           <button
             type="button"
             onClick={closeModal}
             aria-label={copy.close}
-            className="flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#2c1f16] transition active:scale-95 hover:bg-black/10"
+            className="nb-tactile flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[var(--nb-ink)] hover:bg-[var(--nb-ink-hover-strong)]"
           >
             ✕
           </button>
@@ -79,44 +81,46 @@ export function RoomSwitcherModal() {
                 key={room.id}
                 type="button"
                 onClick={() => enterRoom(room.id)}
-                className={`nb-paper-card flex min-h-12 flex-col gap-2 rounded-2xl p-4 text-start transition active:scale-[0.98] ${
-                  isActive ? 'ring-2 ring-[#a94732]' : ''
+                className={`nb-paper-card nb-tactile flex min-h-12 flex-col gap-2 rounded-2xl p-4 text-start ${
+                  isActive ? 'ring-2 ring-[var(--nb-terracotta)]' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="nb-wood-rail flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-[#f0cf89]">
+                    <span className="nb-wood-rail flex h-6 w-6 items-center justify-center rounded-lg text-xs font-bold text-[var(--nb-brass-soft)]">
                       {formatNumber(index + 1, locale)}
                     </span>
-                    <span className="text-sm font-bold text-[#2c1f16]">
+                    <span className="text-sm font-bold text-[var(--nb-ink)]">
                       {getLocalizedRoomName(room, locale)}
                     </span>
                   </div>
                   {isActive ? (
-                    <span className="rounded-full bg-[#3d281b] px-2.5 py-0.5 text-[10px] font-bold text-[#f0cf89]">
+                    <span className="rounded-full bg-[var(--nb-walnut-dark)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--nb-brass-soft)]">
                       {copy.roomStatusCurrent}
                     </span>
                   ) : isDone ? (
-                    <span className="nb-rubber-stamp rounded-md px-2 py-0.5 text-[10px] font-bold text-[#2e5735]">
+                    <span className="nb-rubber-stamp rounded-md px-2 py-0.5 text-[10px] font-bold text-[var(--nb-sage-ink)]">
                       {copy.roomStatusRestored}
                     </span>
                   ) : null}
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#5c4736]">
+                <p className="text-xs leading-relaxed text-[var(--nb-ink-muted)]">
                   {getLocalizedRoomSubtitle(room, locale)}
                 </p>
 
                 <div className="mt-1 flex items-center gap-2.5">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#dfd2be]">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--nb-paper-track)]">
                     <div
                       className={`h-full rounded-full transition-[width] duration-300 ${
-                        isDone ? 'bg-[#3f6647]' : 'bg-[#c5843b]'
+                        isDone
+                          ? 'bg-[var(--nb-sage)]'
+                          : 'bg-[var(--nb-brass-progress)]'
                       }`}
                       style={{ width: `${percent}%` }}
                     />
                   </div>
-                  <span className="min-w-[2.5rem] text-end text-xs font-bold tabular-nums text-[#3d281b]">
+                  <span className="min-w-[2.5rem] text-end text-xs font-bold tabular-nums text-[var(--nb-walnut-dark)]">
                     {formatPercent(percent, locale)}
                   </span>
                 </div>

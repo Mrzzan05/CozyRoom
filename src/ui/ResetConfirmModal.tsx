@@ -32,7 +32,7 @@ export function ResetConfirmModal() {
   return (
     <div
       onClick={closeModal}
-      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[#1c120b]/60 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
+      className="nb-anim-fade pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-[var(--nb-scrim-modal-strong)] pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
@@ -41,11 +41,11 @@ export function ResetConfirmModal() {
         aria-labelledby="reset-confirm-title"
         aria-describedby="reset-confirm-desc"
         onClick={(e) => e.stopPropagation()}
-        className="nb-paper-sheet flex max-h-[88dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto touch-pan-y rounded-3xl p-5"
+        className="nb-paper-sheet nb-anim-pop flex max-h-[88dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto touch-pan-y rounded-3xl p-5"
       >
         <div className="flex items-start gap-3">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#a94732]/35 bg-[#a94732]/12 text-[#8a2e1d]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--nb-terracotta-border)] bg-[var(--nb-terracotta-soft)] text-[var(--nb-terracotta-ink)]"
             aria-hidden="true"
           >
             <svg
@@ -64,13 +64,13 @@ export function ResetConfirmModal() {
           <div className="flex flex-col gap-1">
             <h2
               id="reset-confirm-title"
-              className="font-serif text-base font-bold text-[#2c1f16]"
+              className="font-serif text-base font-bold text-[var(--nb-ink)]"
             >
               {copy.resetTitle(localizedRoomName)}
             </h2>
             <p
               id="reset-confirm-desc"
-              className="text-xs leading-relaxed text-[#5c4736]"
+              className="text-xs leading-relaxed text-[var(--nb-ink-muted)]"
             >
               {copy.resetBody(localizedRoomName)}
             </p>
@@ -82,14 +82,14 @@ export function ResetConfirmModal() {
             ref={cancelButtonRef}
             type="button"
             onClick={closeModal}
-            className="nb-paper-card min-h-12 rounded-xl px-4 text-xs font-bold text-[#2c1f16] transition active:scale-95"
+            className="nb-paper-card nb-tactile min-h-12 rounded-xl px-4 text-xs font-bold text-[var(--nb-ink)]"
           >
             {copy.resetKeepProgress}
           </button>
           <button
             type="button"
             onClick={resetRoom}
-            className="min-h-12 rounded-xl border border-[#7d2415] bg-[#a94732] px-4 text-xs font-bold text-[#fdf6eb] transition active:scale-95 hover:bg-[#933b28]"
+            className="nb-tactile min-h-12 rounded-xl border border-[var(--nb-terracotta-deep)] bg-[var(--nb-terracotta)] px-4 text-xs font-bold text-[var(--nb-ink-on-seal)] hover:bg-[var(--nb-terracotta-hover)]"
           >
             {copy.resetConfirm}
           </button>

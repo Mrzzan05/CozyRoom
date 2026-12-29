@@ -78,7 +78,7 @@ export function CompletionCelebrationModal() {
   return (
     <div
       onClick={closeModal}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#1c120b]/60 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
+      className="nb-anim-fade pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[var(--nb-scrim-modal-strong)] pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
@@ -86,16 +86,16 @@ export function CompletionCelebrationModal() {
         aria-modal="true"
         aria-labelledby="celebration-folio-title"
         onClick={(e) => e.stopPropagation()}
-        className="nb-paper-sheet relative flex max-h-[90dvh] w-full max-w-sm flex-col gap-3 overflow-y-auto touch-pan-y rounded-3xl p-4 sm:p-5"
+        className="nb-paper-sheet nb-anim-pop relative flex max-h-[90dvh] w-full max-w-sm flex-col gap-3 overflow-y-auto touch-pan-y rounded-3xl p-4 sm:p-5"
       >
         {/* Header plaque */}
         <div className="flex flex-col items-center gap-1.5 text-center">
-          <span className="nb-wood-rail inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold text-[#f0cf89]">
+          <span className="nb-wood-rail inline-flex items-center rounded-full px-3 py-1 text-[11px] font-bold text-[var(--nb-brass-soft)]">
             ✦ {localizedRoomName} ✦
           </span>
           <h2
             id="celebration-folio-title"
-            className="font-serif text-xl font-bold text-[#2c1f16]"
+            className="font-serif text-xl font-bold text-[var(--nb-ink)]"
           >
             {copy.celebrationTitle(localizedRoomName)}
           </h2>
@@ -103,7 +103,7 @@ export function CompletionCelebrationModal() {
 
         {/* Framed Polaroid with Before / After interactive slider + Crimson Wax Seal */}
         <div className="nb-paper-card relative flex flex-col gap-2.5 rounded-2xl p-2.5">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[#7a5838]/25 bg-[#e9dcc7]">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[var(--nb-paper-border)] bg-[var(--nb-paper-recessed)]">
             {afterSnapshot ? (
               <>
                 {/* Base layer: Restored After */}
@@ -130,7 +130,7 @@ export function CompletionCelebrationModal() {
                 )}
               </>
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-xs font-semibold text-[#5c4736]">
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-xs font-semibold text-[var(--nb-ink-muted)]">
                 <img
                   src="./textures/thumbnails/lamp_desk_warm.webp"
                   alt=""
@@ -144,7 +144,7 @@ export function CompletionCelebrationModal() {
             {/* Pressed Crimson-Terracotta Wax Seal */}
             <div
               aria-hidden="true"
-              className="nb-wax-seal pointer-events-none absolute -bottom-2 end-2 flex h-14 w-14 -rotate-6 flex-col items-center justify-center rounded-full text-center text-[9px] font-bold leading-tight text-[#fdf6eb]"
+              className="nb-wax-seal pointer-events-none absolute -bottom-2 end-2 flex h-14 w-14 -rotate-6 flex-col items-center justify-center rounded-full text-center text-[9px] font-bold leading-tight text-[var(--nb-ink-on-seal)]"
             >
               <span>100%</span>
               <span>✦</span>
@@ -157,10 +157,10 @@ export function CompletionCelebrationModal() {
               <button
                 type="button"
                 onClick={() => setComparePercent(0)}
-                className={`min-h-12 rounded-xl px-2.5 text-xs font-bold transition ${
+                className={`nb-tactile min-h-12 rounded-xl px-2.5 text-xs font-bold ${
                   comparePercent <= 15
-                    ? 'bg-[#3d281b] text-[#f0cf89]'
-                    : 'text-[#5c4736] hover:bg-black/5'
+                    ? 'bg-[var(--nb-walnut-dark)] text-[var(--nb-brass-soft)]'
+                    : 'text-[var(--nb-ink-muted)] hover:bg-[var(--nb-ink-hover)]'
                 }`}
               >
                 {copy.celebrationBefore}
@@ -174,15 +174,15 @@ export function CompletionCelebrationModal() {
                 onChange={(e) =>
                   setComparePercent(Number(e.currentTarget.value))
                 }
-                className="h-8 flex-1 cursor-pointer accent-[#a94732]"
+                className="nb-range-slider h-8 flex-1 cursor-pointer"
               />
               <button
                 type="button"
                 onClick={() => setComparePercent(100)}
-                className={`min-h-12 rounded-xl px-2.5 text-xs font-bold transition ${
+                className={`nb-tactile min-h-12 rounded-xl px-2.5 text-xs font-bold ${
                   comparePercent >= 85
-                    ? 'bg-[#3d281b] text-[#f0cf89]'
-                    : 'text-[#5c4736] hover:bg-black/5'
+                    ? 'bg-[var(--nb-walnut-dark)] text-[var(--nb-brass-soft)]'
+                    : 'text-[var(--nb-ink-muted)] hover:bg-[var(--nb-ink-hover)]'
                 }`}
               >
                 {copy.celebrationAfter}
@@ -192,7 +192,7 @@ export function CompletionCelebrationModal() {
         </div>
 
         {/* Handwritten Memory Caption */}
-        <p className="rounded-2xl border border-[#7a5838]/20 bg-white/70 px-3.5 py-2.5 text-center font-serif text-xs leading-relaxed text-[#473425]">
+        <p className="rounded-2xl border border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] px-3.5 py-2.5 text-center font-serif text-xs leading-relaxed text-[var(--nb-ink-secondary)]">
           {copy.celebrationBody}
         </p>
 
@@ -203,7 +203,7 @@ export function CompletionCelebrationModal() {
               type="button"
               disabled={isSharing}
               onClick={() => void handleSharePostcard()}
-              className="nb-wood-rail flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#f7efe2] transition active:scale-95 disabled:opacity-60"
+              className="nb-wood-rail nb-tactile flex min-h-12 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[var(--nb-ink-on-wood)] disabled:opacity-60"
             >
               <CameraIcon className="h-4 w-4" />
               <span>
@@ -215,7 +215,7 @@ export function CompletionCelebrationModal() {
               <button
                 type="button"
                 onClick={() => enterRoom(nextRoom.id)}
-                className="nb-brass-btn flex min-h-12 items-center justify-center rounded-xl px-3 text-xs font-bold transition active:scale-95"
+                className="nb-brass-btn nb-tactile flex min-h-12 items-center justify-center rounded-xl px-3 text-xs font-bold"
               >
                 {copy.celebrationNextRoom}
               </button>
@@ -223,7 +223,7 @@ export function CompletionCelebrationModal() {
               <button
                 type="button"
                 onClick={openNeighborhood}
-                className="nb-brass-btn flex min-h-12 items-center justify-center rounded-xl px-3 text-xs font-bold transition active:scale-95"
+                className="nb-brass-btn nb-tactile flex min-h-12 items-center justify-center rounded-xl px-3 text-xs font-bold"
               >
                 {copy.celebrationToNeighborhood}
               </button>
@@ -233,7 +233,7 @@ export function CompletionCelebrationModal() {
           <button
             type="button"
             onClick={closeModal}
-            className="nb-paper-card min-h-12 w-full rounded-xl px-4 text-xs font-bold text-[#3d281b] transition active:scale-95"
+            className="nb-paper-card nb-tactile min-h-12 w-full rounded-xl px-4 text-xs font-bold text-[var(--nb-walnut-dark)]"
           >
             {copy.celebrationKeepDecorating}
           </button>

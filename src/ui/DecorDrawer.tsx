@@ -128,7 +128,7 @@ export function DecorDrawer() {
   return (
     <div
       onClick={closeDrawer}
-      className="pointer-events-auto fixed inset-0 z-30 flex items-end justify-center bg-[#1c120b]/50 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:px-3 sm:pb-3"
+      className="nb-anim-fade pointer-events-auto fixed inset-0 z-30 flex items-end justify-center bg-[var(--nb-scrim-drawer)] pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:px-3 sm:pb-3"
     >
       <div
         ref={dialogRef}
@@ -136,18 +136,20 @@ export function DecorDrawer() {
         aria-modal="true"
         aria-label={copy.catalogTabCatalog}
         onClick={(e) => e.stopPropagation()}
-        className="nb-paper-sheet relative flex max-h-[72dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
+        className="nb-paper-sheet nb-anim-sheet-up relative flex max-h-[72dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl [@media(max-height:460px)]:max-h-[90dvh]"
       >
         {/* Decorative Antique-Brass Clipboard Clamp Strip */}
         <div
           aria-hidden="true"
-          className="nb-kraft-strip flex h-3.5 w-full shrink-0 items-center justify-center"
+          className="nb-kraft-strip flex h-4 w-full shrink-0 items-center justify-center gap-3"
         >
-          <span className="h-1.5 w-16 rounded-full bg-[#3d281b]/45" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--nb-walnut-dark)] opacity-55" />
+          <span className="h-1.5 w-16 rounded-full bg-[var(--nb-wood-clamp)]" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--nb-walnut-dark)] opacity-55" />
         </div>
 
         {/* Header Tabs: Decor Catalog & Item Tray */}
-        <div className="flex shrink-0 items-center justify-between border-b border-[#7a5838]/20 bg-[#efe4d0]/70 px-3 py-2">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--nb-paper-border)] bg-[var(--nb-paper-warm-soft)] px-3 py-2">
           <div
             role="tablist"
             aria-label={copy.catalogTabCatalog}
@@ -161,10 +163,10 @@ export function DecorDrawer() {
                 setActiveTab('catalog');
                 setStatusMessage(null);
               }}
-              className={`min-h-12 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 ${
+              className={`nb-tactile min-h-12 rounded-xl border px-3.5 text-xs font-bold ${
                 activeTab === 'catalog'
-                  ? 'border-[#3d281b] bg-[#3d281b] text-[#f7efe2] shadow-xs'
-                  : 'border-[#7a5838]/25 bg-white/75 text-[#3d281b] hover:bg-white'
+                  ? 'border-[var(--nb-walnut-dark)] bg-[var(--nb-walnut-dark)] text-[var(--nb-ink-on-wood)] shadow-xs'
+                  : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-walnut-dark)] hover:bg-[var(--nb-paper-bright)]'
               }`}
             >
               {copy.catalogTabCatalog}
@@ -177,15 +179,15 @@ export function DecorDrawer() {
                 setActiveTab('tray');
                 setStatusMessage(null);
               }}
-              className={`flex min-h-12 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition active:scale-95 ${
+              className={`nb-tactile flex min-h-12 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold ${
                 activeTab === 'tray'
-                  ? 'border-[#3d281b] bg-[#3d281b] text-[#f7efe2] shadow-xs'
-                  : 'border-[#7a5838]/25 bg-white/75 text-[#3d281b] hover:bg-white'
+                  ? 'border-[var(--nb-walnut-dark)] bg-[var(--nb-walnut-dark)] text-[var(--nb-ink-on-wood)] shadow-xs'
+                  : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-walnut-dark)] hover:bg-[var(--nb-paper-bright)]'
               }`}
             >
               <span>{copy.catalogTabTray}</span>
               {stashedIds.length > 0 && (
-                <span className="rounded-full bg-[#a94732] px-1.5 py-0.5 text-[10px] font-bold text-[#fdf6eb]">
+                <span className="rounded-full bg-[var(--nb-terracotta)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--nb-ink-on-seal)]">
                   {formatNumber(stashedIds.length, locale)}
                 </span>
               )}
@@ -196,7 +198,7 @@ export function DecorDrawer() {
             type="button"
             onClick={closeDrawer}
             aria-label={copy.catalogCloseLabel}
-            className="flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#3d281b] transition active:scale-95 hover:bg-black/10"
+            className="nb-tactile flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[var(--nb-walnut-dark)] hover:bg-[var(--nb-ink-hover-strong)]"
           >
             ✕
           </button>
@@ -207,7 +209,7 @@ export function DecorDrawer() {
           <div
             role="tablist"
             aria-label={copy.catalogCategoryAll}
-            className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto touch-pan-x border-b border-[#7a5838]/15 px-3 py-2"
+            className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto touch-pan-x border-b border-[var(--nb-paper-border-subtle)] px-3 py-2"
           >
             {categoryTabs.map((tab) => {
               const active = category === tab.id;
@@ -221,10 +223,10 @@ export function DecorDrawer() {
                     setCategory(tab.id);
                     setStatusMessage(null);
                   }}
-                  className={`min-h-[48px] min-w-[48px] shrink-0 rounded-full border px-3.5 text-xs font-bold transition active:scale-95 ${
+                  className={`nb-tactile min-h-[48px] min-w-[48px] shrink-0 rounded-full border px-3.5 text-xs font-bold ${
                     active
-                      ? 'border-[#8a4526] bg-[#a94732] text-[#fdf6eb]'
-                      : 'border-[#7a5838]/25 bg-white/75 text-[#4a3423] hover:bg-white'
+                      ? 'border-[var(--nb-ink-copper)] bg-[var(--nb-terracotta)] text-[var(--nb-ink-on-seal)]'
+                      : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-ink-secondary)] hover:bg-[var(--nb-paper-bright)]'
                   }`}
                 >
                   {tab.label}
@@ -238,7 +240,7 @@ export function DecorDrawer() {
           <div
             role="status"
             aria-live="polite"
-            className="mx-3 mt-2.5 rounded-xl border border-[#a94732]/35 bg-[#a94732]/12 px-3 py-2 text-xs font-semibold leading-snug text-[#7e2818]"
+            className="mx-3 mt-2.5 rounded-xl border border-[var(--nb-terracotta-border)] bg-[var(--nb-terracotta-soft)] px-3 py-2 text-xs font-semibold leading-snug text-[var(--nb-terracotta-ink)]"
           >
             {statusMessage}
           </div>
@@ -258,7 +260,7 @@ export function DecorDrawer() {
                   key={item.id}
                   type="button"
                   onClick={() => handlePlace(item.id, false)}
-                  className="nb-paper-card group relative flex flex-col gap-2 rounded-2xl p-2.5 text-start transition active:scale-[0.97] hover:border-[#a94732]/55"
+                  className="nb-paper-card nb-tactile group relative flex flex-col gap-2 rounded-2xl p-2.5 text-start hover:border-[var(--nb-terracotta-border)]"
                 >
                   {/* Subtle top corner masking tape accent */}
                   <span
@@ -266,7 +268,7 @@ export function DecorDrawer() {
                     className="nb-washi-tape pointer-events-none absolute -top-1.5 start-3 h-2.5 w-8 -rotate-6 rounded-[1px]"
                   />
 
-                  <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-[#f5ecdc] p-1">
+                  <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--nb-paper-card-well)] p-1">
                     {thumbUrl ? (
                       <img
                         src={thumbUrl}
@@ -277,24 +279,24 @@ export function DecorDrawer() {
                     ) : (
                       <div className="flex items-center gap-1.5">
                         <span
-                          className="h-6 w-6 rounded-full border border-black/15 shadow-inner"
+                          className="h-6 w-6 rounded-full border border-[var(--nb-ink-ring)] shadow-inner"
                           style={{ backgroundColor: item.visual.primaryColor }}
                         />
                         {item.visual.accentColor && (
                           <span
-                            className="h-4 w-4 rounded-full border border-black/15"
+                            className="h-4 w-4 rounded-full border border-[var(--nb-ink-ring)]"
                             style={{ backgroundColor: item.visual.accentColor }}
                           />
                         )}
                       </div>
                     )}
 
-                    <span className="absolute bottom-1 end-1 rounded-md border border-[#7a5838]/25 bg-[#fdfaf4]/92 px-1.5 py-0.5 text-[10px] font-bold text-[#5a3b22]">
+                    <span className="absolute bottom-1 end-1 rounded-md border border-[var(--nb-paper-border)] bg-[var(--nb-paper-surface-frosted)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--nb-ink-heading)]">
                       {getMountLabel(item.mountType, locale)}
                     </span>
                   </div>
 
-                  <span className="px-0.5 text-xs font-bold leading-snug text-[#2c1f16]">
+                  <span className="px-0.5 text-xs font-bold leading-snug text-[var(--nb-ink)]">
                     {localizedName}
                   </span>
                 </button>
@@ -309,9 +311,9 @@ export function DecorDrawer() {
                   key={item.id}
                   type="button"
                   onClick={() => handlePlace(item.id, true)}
-                  className="nb-paper-card relative flex flex-col gap-2 rounded-2xl border-[#c5843b]/45 p-2.5 text-start transition active:scale-[0.97] hover:border-[#a94732]"
+                  className="nb-paper-card nb-tactile relative flex flex-col gap-2 rounded-2xl border-[var(--nb-brass-border-muted)] p-2.5 text-start hover:border-[var(--nb-terracotta)]"
                 >
-                  <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-[#f5ecdc] p-1">
+                  <div className="relative flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-[var(--nb-paper-card-well)] p-1">
                     {thumbUrl ? (
                       <img
                         src={thumbUrl}
@@ -321,22 +323,22 @@ export function DecorDrawer() {
                       />
                     ) : (
                       <span
-                        className="h-6 w-6 rounded-full border border-black/15"
+                        className="h-6 w-6 rounded-full border border-[var(--nb-ink-ring)]"
                         style={{ backgroundColor: item.visual.primaryColor }}
                       />
                     )}
-                    <span className="absolute top-1 end-1 rounded-full bg-[#a94732] px-2 py-0.5 text-[10px] font-bold text-[#fdf6eb]">
+                    <span className="absolute top-1 end-1 rounded-full bg-[var(--nb-terracotta)] px-2 py-0.5 text-[10px] font-bold text-[var(--nb-ink-on-seal)]">
                       ×{formatNumber(count, locale)}
                     </span>
                   </div>
-                  <span className="px-0.5 text-xs font-bold leading-snug text-[#2c1f16]">
+                  <span className="px-0.5 text-xs font-bold leading-snug text-[var(--nb-ink)]">
                     {localizedName}
                   </span>
                 </button>
               );
             })
           ) : (
-            <div className="col-span-full py-10 text-center text-xs font-medium leading-relaxed text-[#5c4736]">
+            <div className="col-span-full py-10 text-center text-xs font-medium leading-relaxed text-[var(--nb-ink-muted)]">
               {copy.catalogTrayEmpty}
             </div>
           )}

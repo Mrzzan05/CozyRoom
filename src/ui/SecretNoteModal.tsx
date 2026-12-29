@@ -59,7 +59,7 @@ export function SecretNoteModal() {
   return (
     <div
       onClick={closeModal}
-      className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[#1c120b]/55 pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
+      className="nb-anim-fade pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-[var(--nb-scrim-modal)] pt-[max(1rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-xs"
     >
       <div
         ref={dialogRef}
@@ -67,22 +67,24 @@ export function SecretNoteModal() {
         aria-modal="true"
         aria-labelledby="secret-note-title"
         onClick={(e) => e.stopPropagation()}
-        className="nb-paper-sheet relative flex max-h-[88dvh] w-full max-w-sm flex-col overflow-y-auto touch-pan-y rounded-3xl p-6"
+        className="nb-paper-sheet nb-anim-pop relative flex max-h-[88dvh] w-full max-w-sm flex-col rounded-3xl"
       >
-        {/* Subtle angled stationery tape */}
+        {/* Subtle angled stationery tape (outside scroll area so it never clips) */}
         <div
-          className="nb-washi-tape mx-auto -mt-8 mb-4 h-4 w-24 shrink-0 -rotate-2 rounded-[2px]"
+          className="nb-washi-tape pointer-events-none absolute -top-2 inset-x-0 mx-auto h-4 w-24 -rotate-2 rounded-[2px]"
           aria-hidden="true"
         />
 
+        <div className="flex flex-col overflow-y-auto touch-pan-y p-6 pt-7">
+
         <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8a4526]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--nb-ink-copper)]">
             <EnvelopeIcon className="h-3.5 w-3.5" />
             <span>{copy.noteFoundBadge}</span>
           </span>
 
           {hasMultiple && (
-            <span className="text-xs font-bold tabular-nums text-[#5c4736]">
+            <span className="text-xs font-bold tabular-nums text-[var(--nb-ink-muted)]">
               {formatNumber(currentIndex + 1, locale)} /{' '}
               {formatNumber(unlockedNotes.length, locale)}
             </span>
@@ -104,10 +106,10 @@ export function SecretNoteModal() {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => openNote(entry.id)}
-                  className={`min-h-12 shrink-0 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
+                  className={`nb-tactile min-h-12 shrink-0 rounded-xl border px-3 text-xs font-bold ${
                     selected
-                      ? 'border-[#3d281b] bg-[#3d281b] text-[#f7efe2]'
-                      : 'border-[#7a5838]/25 bg-white/75 text-[#3d281b] hover:bg-white'
+                      ? 'border-[var(--nb-walnut-dark)] bg-[var(--nb-walnut-dark)] text-[var(--nb-ink-on-wood)]'
+                      : 'border-[var(--nb-paper-border)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-walnut-dark)] hover:bg-[var(--nb-paper-highlight)]'
                   }`}
                 >
                   {copy.noteTabLabel(formatNumber(idx + 1, locale))}
@@ -119,12 +121,12 @@ export function SecretNoteModal() {
 
         <h2
           id="secret-note-title"
-          className="mb-3 font-serif text-lg font-bold leading-snug text-[#2c1f16]"
+          className="mb-3 font-serif text-lg font-bold leading-snug text-[var(--nb-ink)]"
         >
           {localized.title}
         </h2>
 
-        <p className="mb-5 whitespace-pre-line border-s-2 border-[#c5923a]/50 ps-3.5 font-serif text-sm leading-relaxed text-[#3d2b1e]">
+        <p className="mb-5 whitespace-pre-line border-s-2 border-[var(--nb-brass-border-soft)] ps-3.5 font-serif text-sm leading-relaxed text-[var(--nb-ink-secondary)]">
           {localized.body}
         </p>
 
@@ -135,7 +137,7 @@ export function SecretNoteModal() {
                 type="button"
                 onClick={() => stepNote(-1)}
                 aria-label={copy.notePrev}
-                className="nb-paper-card flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#2c1f16] transition active:scale-95"
+                className="nb-paper-card nb-tactile flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[var(--nb-ink)]"
               >
                 &lsaquo;
               </button>
@@ -143,7 +145,7 @@ export function SecretNoteModal() {
                 type="button"
                 onClick={() => stepNote(1)}
                 aria-label={copy.noteNext}
-                className="nb-paper-card flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[#2c1f16] transition active:scale-95"
+                className="nb-paper-card nb-tactile flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-[var(--nb-ink)]"
               >
                 &rsaquo;
               </button>
@@ -151,7 +153,7 @@ export function SecretNoteModal() {
           ) : (
             <span
               aria-hidden="true"
-              className="nb-wax-seal flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-[#fdf6eb]"
+              className="nb-wax-seal flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-[var(--nb-ink-on-seal)]"
             >
               ✦
             </span>
@@ -160,10 +162,11 @@ export function SecretNoteModal() {
           <button
             type="button"
             onClick={closeModal}
-            className="nb-wood-rail min-h-12 rounded-xl px-6 text-sm font-bold text-[#f7efe2] transition active:scale-95"
+            className="nb-wood-rail nb-tactile min-h-12 rounded-xl px-6 text-sm font-bold text-[var(--nb-ink-on-wood)]"
           >
             {copy.keep}
           </button>
+        </div>
         </div>
       </div>
     </div>

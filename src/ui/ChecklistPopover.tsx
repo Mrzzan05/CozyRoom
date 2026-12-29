@@ -82,24 +82,25 @@ export function ChecklistPopover() {
     <div
       role="region"
       aria-label={copy.checklistTitle}
-      className="nb-paper-sheet pointer-events-auto absolute top-full start-0 z-30 mt-2 max-h-[60dvh] w-[17.5rem] max-w-[calc(100vw-1rem)] overflow-y-auto touch-pan-y rounded-2xl p-3.5"
+      className="nb-paper-sheet nb-anim-pop pointer-events-auto absolute top-full start-0 z-30 mt-2.5 w-[17.5rem] max-w-[calc(100vw-1rem)] rounded-2xl"
     >
-      {/* Decorative angled masking tape */}
+      {/* Decorative angled masking tape (outside scroll container so top edge never clips) */}
       <div
         aria-hidden="true"
-        className="nb-washi-tape pointer-events-none mx-auto -mt-5 mb-2 h-3.5 w-20 -rotate-2 rounded-[2px]"
+        className="nb-washi-tape pointer-events-none absolute -top-2 inset-x-0 mx-auto h-3.5 w-20 -rotate-2 rounded-[2px]"
       />
 
-      <div className="mb-2 flex items-center justify-between border-b border-[#7a5838]/20 pb-1.5">
-        <span className="text-xs font-bold tracking-wide text-[#5a3b22]">
+      <div className="max-h-[60dvh] overflow-y-auto touch-pan-y p-3.5 pt-4">
+        <div className="mb-2 flex items-center justify-between border-b border-[var(--nb-paper-border)] pb-1.5">
+        <span className="text-xs font-bold tracking-wide text-[var(--nb-ink-heading)]">
           {copy.checklistTitle}
         </span>
-        <span className="nb-rubber-stamp rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[#a94732]">
+        <span className="nb-rubber-stamp rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[var(--nb-terracotta)]">
           {formatPercent(progress.completionPercent, locale)}
         </span>
       </div>
 
-      <ul className="divide-y divide-[#7a5838]/12">
+      <ul className="divide-y divide-[var(--nb-paper-border-subtle)]">
         {rows.map((row) => (
           <li key={row.id}>
             <button
@@ -108,15 +109,15 @@ export function ChecklistPopover() {
                 selectTool(row.tool);
                 setChecklistOpen(false);
               }}
-              className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-2 text-start text-xs transition active:scale-[0.98] hover:bg-[#8a603a]/10"
+              className="nb-tactile flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-2 text-start text-xs hover:bg-[var(--nb-ink-hover)]"
             >
-              <span className="flex items-center gap-2.5 text-[#2c1f16]">
+              <span className="flex items-center gap-2.5 text-[var(--nb-ink)]">
                 <span
                   aria-hidden="true"
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px] font-bold ${
                     row.done
-                      ? 'border-[#3f6647] bg-[#3f6647]/15 text-[#2f5436]'
-                      : 'border-[#7a5838]/40 bg-white/70 text-[#8a5d32]'
+                      ? 'border-[var(--nb-sage)] bg-[var(--nb-sage-soft)] text-[var(--nb-sage-ink)]'
+                      : 'border-[var(--nb-paper-border-strong)] bg-[var(--nb-paper-card-tint)] text-[var(--nb-ink-warm-accent)]'
                   }`}
                 >
                   {row.done ? '✓' : '•'}
@@ -124,8 +125,8 @@ export function ChecklistPopover() {
                 <span
                   className={
                     row.done
-                      ? 'font-medium text-[#6f5b4a] line-through'
-                      : 'font-semibold text-[#2c1f16]'
+                      ? 'font-medium text-[var(--nb-ink-muted)] line-through'
+                      : 'font-semibold text-[var(--nb-ink)]'
                   }
                 >
                   {row.label}
@@ -133,7 +134,9 @@ export function ChecklistPopover() {
               </span>
               <span
                 className={`shrink-0 text-xs font-bold tabular-nums ${
-                  row.done ? 'text-[#2f5436]' : 'text-[#8a4526]'
+                  row.done
+                    ? 'text-[var(--nb-sage-ink)]'
+                    : 'text-[var(--nb-ink-copper)]'
                 }`}
               >
                 {row.value}
@@ -150,16 +153,17 @@ export function ChecklistPopover() {
             triggerSurfaceHint();
             setChecklistOpen(false);
           }}
-          className="nb-brass-btn mt-2.5 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition active:scale-95"
+          className="nb-brass-btn nb-tactile mt-2.5 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold"
         >
           <span aria-hidden="true">✦</span>
           <span>{copy.checklistHighlightSpots}</span>
         </button>
       ) : (
-        <div className="mt-2.5 rounded-xl border border-[#3f6647]/30 bg-[#3f6647]/10 px-3 py-2 text-center text-xs font-semibold text-[#2b4d31]">
+        <div className="mt-2.5 rounded-xl border border-[var(--nb-sage-border)] bg-[var(--nb-sage-soft)] px-3 py-2 text-center text-xs font-semibold text-[var(--nb-sage-ink)]">
           ✓ {copy.checklistAllDone}
         </div>
       )}
+      </div>
     </div>
   );
 }

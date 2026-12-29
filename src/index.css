@@ -25,29 +25,119 @@
   font-display: swap;
 }
 
+/* --- Locked Design Tokens (synced with docs/design-tokens.json v1.1.0) --- */
 :root {
+  /* Wood */
   --nb-walnut-deep: #342217;
+  --nb-walnut-dark: #3d281b;
   --nb-walnut-mid: #4a3122;
   --nb-walnut-light: #644530;
+  --nb-walnut-rail-top: #523827;
+  --nb-walnut-rail-bottom: #322015;
+  --nb-canvas-bg: #241913;
+  --nb-wood-track: rgba(24, 14, 8, 0.44);
+  --nb-wood-clamp: rgba(61, 40, 27, 0.45);
+  --nb-wood-tint-soft: rgba(61, 40, 27, 0.12);
+  --nb-wood-subtle-border: rgba(240, 207, 137, 0.20);
+  --nb-wood-btn-bg: rgba(255, 248, 235, 0.08);
+  --nb-wood-btn-hover: rgba(255, 248, 235, 0.14);
+  --nb-wood-btn-border: rgba(255, 248, 235, 0.18);
+
+  /* Brass & Gold */
   --nb-brass: #d9a84e;
   --nb-brass-soft: #f0cf89;
+  --nb-brass-bright: #fce8be;
+  --nb-brass-deep: #8a6020;
+  --nb-brass-btn-top: #e2b862;
+  --nb-brass-btn-bottom: #c5923a;
+  --nb-brass-progress: #c5843b;
+  --nb-brass-line: rgba(240, 207, 137, 0.25);
+  --nb-brass-ring: rgba(240, 207, 137, 0.70);
+  --nb-brass-border-soft: rgba(197, 146, 58, 0.50);
+  --nb-brass-border-muted: rgba(197, 132, 59, 0.45);
+
+  /* Paper & Kraft */
   --nb-paper: #f6efe2;
+  --nb-paper-bright: #fdfaf4;
+  --nb-paper-highlight: #fffaf0;
   --nb-paper-warm: #efe4d0;
+  --nb-paper-pill: #ebe0ce;
+  --nb-paper-recessed: #e7dac5;
+  --nb-paper-track: #dfd2be;
+  --nb-paper-card-well: #f5ecdc;
   --nb-paper-edge: #d8c6aa;
+  --nb-paper-border: rgba(122, 88, 56, 0.25);
+  --nb-paper-border-subtle: rgba(122, 88, 56, 0.14);
+  --nb-paper-border-strong: rgba(122, 88, 56, 0.38);
+  --nb-paper-surface-frosted: rgba(253, 250, 244, 0.92);
+  --nb-paper-card-tint: rgba(253, 250, 244, 0.78);
+  --nb-paper-warm-soft: rgba(239, 228, 208, 0.74);
+  --nb-paper-frame-mark: rgba(246, 239, 226, 0.78);
   --nb-kraft: #cfa97c;
+  --nb-kraft-light: #d7b68a;
+  --nb-kraft-deep: #c49e6f;
+
+  /* Ink */
   --nb-ink: #2c1f16;
+  --nb-ink-secondary: #473425;
+  --nb-ink-heading: #5a3b22;
   --nb-ink-muted: #675240;
+  --nb-ink-warm-accent: #8a5d32;
+  --nb-ink-copper: #8a4526;
+  --nb-ink-on-wood: #f7efe2;
+  --nb-ink-on-wood-bright: #fcefd7;
+  --nb-ink-on-wood-soft: #e8dcc8;
+  --nb-ink-on-wood-muted: #cbb9a0;
+  --nb-ink-on-brass: #24160c;
+  --nb-ink-on-seal: #fdf6eb;
+  --nb-ink-hover: rgba(138, 96, 58, 0.10);
+  --nb-ink-hover-strong: rgba(61, 40, 27, 0.14);
+  --nb-ink-ring: rgba(61, 40, 27, 0.24);
+
+  /* Accents */
   --nb-terracotta: #a94732;
+  --nb-terracotta-bright: #c85a42;
+  --nb-terracotta-hover: #933b28;
+  --nb-terracotta-deep: #7d2c1d;
+  --nb-terracotta-ink: #8a2e1d;
+  --nb-terracotta-soft: rgba(169, 71, 50, 0.12);
+  --nb-terracotta-soft-hover: rgba(169, 71, 50, 0.20);
+  --nb-terracotta-border: rgba(169, 71, 50, 0.40);
   --nb-sage: #3f6647;
+  --nb-sage-bright: #7ec88a;
+  --nb-sage-ink: #26472c;
+  --nb-sage-soft: rgba(63, 102, 71, 0.14);
+  --nb-sage-border: rgba(63, 102, 71, 0.35);
+  --nb-sage-badge-wood: rgba(63, 102, 71, 0.48);
+  --nb-sage-on-wood: #d8f3dc;
+  --nb-washi-ochre: rgba(232, 215, 174, 0.84);
+  --nb-washi-sage: rgba(194, 211, 187, 0.84);
+
+  /* Warm Espresso Scrims (zero pure #000000) */
+  --nb-scrim-drawer: rgba(28, 18, 11, 0.48);
+  --nb-scrim-modal: rgba(28, 18, 11, 0.56);
+  --nb-scrim-modal-strong: rgba(28, 18, 11, 0.62);
+  --nb-scrim-splash-top: rgba(35, 22, 14, 0.55);
+  --nb-scrim-splash-mid: rgba(35, 22, 14, 0.24);
+  --nb-scrim-splash-bottom: rgba(35, 22, 14, 0.75);
+
+  /* Typography */
   --font-notebook-sans: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-notebook-serif: 'Vazirmatn', Georgia, 'Times New Roman', serif;
+
+  /* Motion */
+  --nb-ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --nb-ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Lightweight inline SVG paper grain tile (decoded once, 4% warm tooth, zero external fetch) */
+  --nb-paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.65 0 0 0 0.14 0 0.52 0 0 0.08 0 0 0.38 0 0.03 0 0 0 0.042 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-notebook-sans);
-    background-color: #241913;
+    background-color: var(--nb-canvas-bg);
     color: var(--nb-ink);
     -webkit-tap-highlight-color: transparent;
   }
@@ -56,7 +146,7 @@
   [role="tab"]:focus-visible,
   [tabindex]:focus-visible,
   input:focus-visible {
-    outline: 2.5px solid #d9a84e;
+    outline: 2.5px solid var(--nb-brass);
     outline-offset: 2px;
   }
 }
@@ -68,12 +158,12 @@
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 224, 180, 0.025) 0px,
-      rgba(255, 224, 180, 0.025) 3px,
+      rgba(255, 224, 180, 0.028) 0px,
+      rgba(255, 224, 180, 0.028) 3px,
       transparent 3px,
       transparent 11px
     ),
-    linear-gradient(180deg, #523827 0%, #3d281b 55%, #322015 100%);
+    linear-gradient(180deg, var(--nb-walnut-rail-top) 0%, var(--nb-walnut-dark) 55%, var(--nb-walnut-rail-bottom) 100%);
   border: 1px solid rgba(217, 168, 78, 0.42);
   box-shadow:
     inset 0 1px 0 rgba(255, 232, 194, 0.18),
@@ -90,11 +180,14 @@
     0 2px 8px rgba(18, 10, 5, 0.35);
 }
 
-/* Warm cotton sketchbook paper sheet (drawers, modals, checklist, neighborhood hub) */
+/* Warm cotton sketchbook paper sheet with subtle fibrous grain (drawers, modals, checklist) */
 .nb-paper-sheet {
-  background:
-    radial-gradient(circle at 15% 10%, rgba(255, 252, 245, 0.65), transparent 55%),
+  background-color: var(--nb-paper);
+  background-image:
+    var(--nb-paper-grain),
+    radial-gradient(circle at 15% 10%, rgba(255, 252, 245, 0.68), transparent 55%),
     linear-gradient(180deg, #f8f2e7 0%, #f2e8d7 100%);
+  background-size: 120px 120px, 100% 100%, 100% 100%;
   border: 1px solid rgba(114, 83, 56, 0.28);
   color: var(--nb-ink);
   box-shadow:
@@ -102,23 +195,33 @@
     0 14px 36px rgba(28, 17, 10, 0.36);
 }
 
-/* Subtle dot-grid architectural notebook background */
+/* Subtle dot-grid architectural notebook background with soft cotton tooth */
 .nb-dot-grid {
-  background-color: #f6efe2;
-  background-image: radial-gradient(rgba(118, 88, 62, 0.2) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-color: var(--nb-paper);
+  background-image:
+    radial-gradient(rgba(118, 88, 62, 0.20) 1px, transparent 1px),
+    var(--nb-paper-grain);
+  background-size: 16px 16px, 120px 120px;
 }
 
 /* Natural kraft cardboard backing for clipboard headers & postcards */
 .nb-kraft-strip {
-  background: linear-gradient(180deg, #d7b68a 0%, #c49e6f 100%);
+  background-color: var(--nb-kraft);
+  background-image:
+    var(--nb-paper-grain),
+    linear-gradient(180deg, var(--nb-kraft-light) 0%, var(--nb-kraft-deep) 100%);
+  background-size: 120px 120px, 100% 100%;
   border: 1px solid rgba(102, 70, 42, 0.32);
   box-shadow: inset 0 1px 0 rgba(255, 242, 220, 0.42);
 }
 
-/* Polaroid / swatch paper card with crisp print edge */
+/* Polaroid / swatch paper card with crisp print edge and warm cotton grain */
 .nb-paper-card {
-  background: linear-gradient(180deg, #fdfaf4 0%, #f5ecdc 100%);
+  background-color: var(--nb-paper-bright);
+  background-image:
+    var(--nb-paper-grain),
+    linear-gradient(180deg, var(--nb-paper-bright) 0%, var(--nb-paper-card-well) 100%);
+  background-size: 120px 120px, 100% 100%;
   border: 1px solid rgba(116, 84, 56, 0.26);
   box-shadow:
     0 2px 6px rgba(45, 28, 16, 0.12),
@@ -152,7 +255,7 @@
 
 /* Pressed crimson-terracotta wax seal */
 .nb-wax-seal {
-  background: radial-gradient(circle at 35% 30%, #c85a42 0%, #9e3d2a 62%, #7d2c1d 100%);
+  background: radial-gradient(circle at 35% 30%, var(--nb-terracotta-bright) 0%, var(--nb-terracotta) 62%, var(--nb-terracotta-deep) 100%);
   border: 2px solid rgba(255, 224, 192, 0.35);
   box-shadow:
     inset 0 2px 4px rgba(255, 218, 190, 0.35),
@@ -168,9 +271,9 @@
 
 /* Antique brass pill button */
 .nb-brass-btn {
-  background: linear-gradient(180deg, #e2b862 0%, #c5923a 100%);
-  border: 1px solid #8a6020;
-  color: #24160c;
+  background: linear-gradient(180deg, var(--nb-brass-btn-top) 0%, var(--nb-brass-btn-bottom) 100%);
+  border: 1px solid var(--nb-brass-deep);
+  color: var(--nb-ink-on-brass);
   box-shadow:
     inset 0 1px 0 rgba(255, 244, 214, 0.65),
     0 3px 10px rgba(38, 22, 10, 0.25);
@@ -178,6 +281,124 @@
 
 .nb-brass-btn:hover {
   background: linear-gradient(180deg, #e8c272 0%, #cf9d46 100%);
+}
+
+/* Warm Splash backdrop scrim leaving center diorama clear */
+.nb-splash-scrim {
+  background: linear-gradient(
+    180deg,
+    var(--nb-scrim-splash-top) 0%,
+    var(--nb-scrim-splash-mid) 45%,
+    var(--nb-scrim-splash-bottom) 100%
+  );
+}
+
+/* Room Postcard themed watercolor backdrops */
+.nb-room-card-attic {
+  background: linear-gradient(145deg, #f3d8b8 0%, #d89b6d 60%, #7d4e38 100%);
+}
+
+.nb-room-card-sunroom {
+  background: linear-gradient(145deg, #dce8d4 0%, #9ab596 58%, #4d6b50 100%);
+}
+
+.nb-room-card-default {
+  background: linear-gradient(145deg, #ead8bf 0%, #c19a74 100%);
+}
+
+/* Crafted warm sepia & terracotta range slider (replaces unstyled native look) */
+.nb-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  accent-color: var(--nb-ink-copper);
+}
+
+.nb-range-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--nb-paper-track);
+  border: 1px solid var(--nb-paper-border);
+}
+
+.nb-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, var(--nb-terracotta-bright) 0%, var(--nb-terracotta) 70%, var(--nb-terracotta-deep) 100%);
+  border: 2px solid var(--nb-paper-bright);
+  box-shadow: 0 2px 5px rgba(45, 28, 16, 0.28);
+}
+
+.nb-range-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--nb-paper-track);
+  border: 1px solid var(--nb-paper-border);
+}
+
+.nb-range-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, var(--nb-terracotta-bright) 0%, var(--nb-terracotta) 70%, var(--nb-terracotta-deep) 100%);
+  border: 2px solid var(--nb-paper-bright);
+  box-shadow: 0 2px 5px rgba(45, 28, 16, 0.28);
+}
+
+/* --- Tactile Spring Motion (automatically disabled by .nb-reduced-motion) --- */
+@keyframes nb-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nb-sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nb-spring-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nb-anim-fade {
+  animation: nb-fade-in 160ms ease-out both;
+}
+
+.nb-anim-sheet-up {
+  animation: nb-sheet-rise 240ms var(--nb-ease-spring) both;
+}
+
+.nb-anim-pop {
+  animation: nb-spring-pop 210ms var(--nb-ease-spring) both;
+}
+
+.nb-tactile {
+  transition: transform 160ms var(--nb-ease-press), background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.nb-tactile:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 /* Reduced motion honors both OS preference and user Settings toggle */

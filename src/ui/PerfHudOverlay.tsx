@@ -21,23 +21,25 @@ export function PerfHudOverlay() {
     <aside
       dir="ltr"
       aria-label="Performance metrics"
-      className="nb-wood-rail pointer-events-none mt-1 inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 self-start rounded-xl px-2.5 py-1 font-mono text-[10px] leading-tight text-[#f3e7d3]"
+      className="nb-wood-rail pointer-events-none mt-1 inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 self-start rounded-xl px-2.5 py-1 font-mono text-[10px] leading-tight text-[var(--nb-ink-on-wood)]"
     >
-      <span className="font-bold text-[#f0cf89] tabular-nums">
+      <span className="font-bold text-[var(--nb-brass-soft)] tabular-nums">
         {perfStats.fps} FPS
       </span>
-      <span className="text-[#ded0bc] tabular-nums">
+      <span className="text-[var(--nb-ink-on-wood-soft)] tabular-nums">
         {perfStats.frameTimeMs.toFixed(1)}ms
       </span>
-      <span className="text-[#ded0bc] tabular-nums">
+      <span className="text-[var(--nb-ink-on-wood-soft)] tabular-nums">
         DC {perfStats.drawCalls}
       </span>
-      <span className="text-[#ded0bc] tabular-nums">{trisK}k tris</span>
-      <span className="text-[#cbb9a0] tabular-nums">
+      <span className="text-[var(--nb-ink-on-wood-soft)] tabular-nums">
+        {trisK}k tris
+      </span>
+      <span className="text-[var(--nb-ink-on-wood-muted)] tabular-nums">
         {perfStats.dpr.toFixed(2)}× · {tierShort}
       </span>
       {perfStats.isIdleThrottled && (
-        <span className="rounded bg-[#3f6647]/45 px-1 py-0.5 text-[9px] font-semibold tracking-wider text-[#d8f3dc]">
+        <span className="rounded bg-[var(--nb-sage-badge-wood)] px-1 py-0.5 text-[9px] font-semibold tracking-wider text-[var(--nb-sage-on-wood)]">
           IDLE
         </span>
       )}
