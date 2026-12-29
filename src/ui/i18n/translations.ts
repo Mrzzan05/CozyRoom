@@ -552,6 +552,8 @@ const HERO_CRAFT_STORIES: Readonly<
       'Mitered walnut plinth, chrome S-tonearm, smoked-acrylic dust cover, spinning 33⅓ RPM platter, and "ATTIC SUNSET" sleeve.',
     teapot_ceramic_set:
       'Hand-thrown speckled stoneware teapot and matching teacups resting on a warm oiled oak serving tray.',
+    bookshelf_tall:
+      'Heirloom chestnut-walnut bookcase on tapered legs with arched aprons, carved corbels, sunlit honey-oak beadboard back, sculpted stoneware songbird, framed meadow watercolor, walnut-brass hourglass, dipped bud vase, woven keepsake basket, and draped silk ribbons.',
   },
   fa: {
     desk_oak:
@@ -566,6 +568,8 @@ const HERO_CRAFT_STORIES: Readonly<
       'بدنه‌ی فارسی‌بر چوب گردو، بازوی کرومی S‌شکل، درپوش دودی اکریلیک، صفحه‌ی گردان و جلد آلبوم «غروب زیرشیروانی».',
     teapot_ceramic_set:
       'قوری سرامیکی دست‌ساز لعاب‌دار و فنجان‌های ست روی سینی چوب بلوط روغن‌خورده.',
+    bookshelf_tall:
+      'کتابخانه‌ی گردوی کهنه با پایه‌های مخروطی، پیشانی هلالی، سرستون‌های تراش‌خورده، پشت‌بند تخته‌کوب بلوط عسلی، مجسمه‌ی پرنده‌ی سرامیکی، تابلوی آبرنگ دشت آفتابی، ساعت شنی برنجی، گلدان سرامیکی دو‌رنگ، سبد بافته‌شده و روبان‌های ابریشمی.',
   },
 };
 

@@ -584,11 +584,11 @@ HERO_BLENDS = [
     ("lamp_desk_warm", 32.0, 18.0, 0.82),
     ("plant_monstera", 32.0, 20.0, 0.84),
     ("vinyl_player_retro", 34.0, 28.0, 0.84),
+    ("bookshelf_tall", 28.0, 14.0, 0.86),
 ]
 
 PROCEDURAL_ITEMS = [
     "teapot_ceramic_set",
-    "bookshelf_tall",
     "rug_woven_warm",
     "side_table_round",
     "plant_pothos_small",
@@ -716,4 +716,25 @@ def render_all():
         print(f"Contact sheet skipped: {exc}")
 
 
-render_all()
+def render_single_hero(item_id: str):
+    match = next((h for h in HERO_BLENDS if h[0] == item_id), None)
+    if match is None:
+        raise ValueError(f"Unknown hero blend id: {item_id}")
+    _, yaw, pitch, fill = match
+    cam = setup_studio()
+    scene = bpy.context.scene
+    clear_collection(ITEM_COL_NAME)
+    item_col = get_or_create_col(ITEM_COL_NAME)
+    append_hero_from_blend(item_col, item_id)
+    bpy.context.view_layer.update()
+    center_and_ground_collection(item_col)
+    frame_camera(cam, item_col, yaw_deg=yaw, pitch_deg=pitch, fill=fill)
+    out_path = os.path.join(OUT_DIR, f"{item_id}.webp")
+    scene.render.filepath = out_path
+    bpy.ops.render.render(write_still=True)
+    clear_collection(ITEM_COL_NAME)
+    print(f"Refreshed single hero thumbnail: {out_path} ({os.path.getsize(out_path)/1024.0:.1f} KB)")
+
+
+if __name__ == "__main__":
+    render_all()

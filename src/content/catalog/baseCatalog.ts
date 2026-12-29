@@ -184,6 +184,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'bookshelf',
       primaryColor: '#9E6B40',
       accentColor: '#6F4929',
+      modelUrl: './models/bookshelf_tall.glb',
     },
   },
   {

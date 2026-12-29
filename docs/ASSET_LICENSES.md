@@ -7,6 +7,7 @@ Every external library, 3D model, texture, audio asset, font, and agent skill bu
 | Asset Path | Origin | License | Notes |
 | --- | --- | --- | --- |
 | `public/models/armchair_mustard.glb` | Original Blender 5.3 sculpted & Cycles-baked hero asset (`assets-src/armchair_mustard/`) | Project-owned (Proprietary/Original) | Phase 2 G2 — Draco glTF 2.0 + 2× supersampled `512×512` WebP BaseColor/ORM/Normal (98.9 KB, 1 draw call) |
+| `public/models/bookshelf_tall.glb` | Original Blender 5.3 sculpted & Cycles-baked hero asset (`assets-src/bookshelf_tall/`) | Project-owned (Proprietary/Original) | Phase 4 P4-1 v2 — Draco glTF 2.0 + 2× SSAA `512×512` WebP BaseColor & `256×256` WebP ORM/Normal (`6,802` tris, `98.4 KB`, `1` draw call, `1` UV channel, tapered legs + corbels + 7 story props aligned with `moodboard_04`) |
 | `public/models/desk_oak.glb` | Original Blender 5.3 sculpted & Cycles-baked hero asset (`assets-src/desk_oak/`) | Project-owned (Proprietary/Original) | Phase 2 G1 — Draco glTF 2.0 + 2× supersampled `512×512` WebP BaseColor/ORM/Normal (91.2 KB, 1 draw call) |
 | `public/models/lamp_desk_warm.glb` | Original Blender 5.3 sculpted & Cycles-baked hero asset (`assets-src/lamp_desk_warm/`) | Project-owned (Proprietary/Original) | Phase 2 G3 — Draco glTF 2.0 + 2× supersampled `512×512` WebP BaseColor/ORM/Normal + `256×256` WebP Emissive (93.1 KB, 1 draw call) |
 | `public/models/plant_monstera.glb` | Original Blender 5.3 sculpted & Cycles-baked hero asset (`assets-src/plant_monstera/`) | Project-owned (Proprietary/Original) | Phase 2 G4 — Draco glTF 2.0 + 2× supersampled `512×512` WebP BaseColor/ORM/Normal (82.7 KB, 2 primitives sharing 1 ORM material for pot/foliage breeze sway) |
@@ -46,4 +47,4 @@ Every external library, 3D model, texture, audio asset, font, and agent skill bu
 | Skill Group | Source | License | Status |
 | --- | --- | --- | --- |
 | 26 general engineering skills (`test-driven-development`, `debugging-and-error-recovery`, etc.) | `addyosmani/agent-skills` (`skills-lock.json`) | MIT | Installed |
-| 6 custom Cozy Room skills (`cozy-art-direction`, `blender-asset-pipeline`, `save-safety`, `android-device-qa`, `game-feel-audio`, `real-room-capture`) | Authored for Cozy Room (`cozyroom-skills.zip`) | Project-owned | Installed after audit |
+| 10 custom Cozy Room skills (`cozy-art-direction`, `blender-asset-pipeline`, `blender-visual-critique-loop`, `stylized-pbr-and-baking`, `moodboard-to-design-tokens`, `ui-moodboard-visual-audit`, `save-safety`, `android-device-qa`, `game-feel-audio`, `real-room-capture`) | Authored for Cozy Room (`.agents/skills/`) | Project-owned | Active (upgraded 3D + UI visual pipeline) |

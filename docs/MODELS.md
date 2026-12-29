@@ -11,12 +11,12 @@ Match the catalog item's `id` in `src/content/catalog/baseCatalog.ts`:
 ```text
 public/models/
   armchair_mustard.glb      # Active (Phase 2 G2 — Draco glTF 2.0 + WebP)
+  bookshelf_tall.glb        # Active (Phase 4 P4-1 v2 — Draco glTF 2.0 + WebP, 6,802 tris, 1 draw call, 1 UV, 98.4 KB)
   desk_oak.glb              # Active (Phase 2 G1 — Draco glTF 2.0 + WebP)
   lamp_desk_warm.glb        # Active (Phase 2 G3 — Draco glTF 2.0 + WebP + Emissive)
   plant_monstera.glb        # Active (Phase 2 G4 — Draco glTF 2.0 + WebP, 2 primitives w/ foliage sway)
   teapot_ceramic_set.glb    # Active (Draco glTF 2.0)
   vinyl_player_retro.glb    # Active (Phase 2 G5 — Draco glTF 2.0 + WebP, 2 primitives w/ PlatterSpin rig & smoked-acrylic lid)
-  bookshelf_tall.glb        # Planned (Phase 4)
 ```
 
 ## 2. Mobile Android Budgets (`docs/ARCHITECTURE.md` & `AGENTS.md`)
