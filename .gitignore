@@ -21,6 +21,8 @@ npm-debug.log*
 *.log
 .vite/
 coverage/
+__pycache__/
+*.pyc
 
 # Local built Android binaries & release staging
 *.apk

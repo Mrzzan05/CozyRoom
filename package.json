@@ -8,6 +8,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.core.json --noEmit",
     "check:layers": "node scripts/check-layers.mjs",
+    "check:ui-tokens": "node scripts/check-ui-tokens.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "android:sync": "npm run build && npx cap sync android",

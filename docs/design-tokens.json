@@ -1,0 +1,142 @@
+{
+  "$schema": "./design-tokens.schema.note.json",
+  "meta": {
+    "themeName": "Cozy Room — Hybrid Renovation Notebook",
+    "persianName": "دفترچه‌ی بازسازی",
+    "version": "1.0.0",
+    "status": "locked",
+    "sourceMoodboards": [
+      "docs/ui-concepts/concept_a_field_sketchbook.jpg",
+      "docs/ui-concepts/concept_b_walnut_clipboard.jpg",
+      "docs/moodboard/moodboard_01_lighting_triptych.jpg",
+      "docs/moodboard/moodboard_03_material_kit_and_distress.jpg"
+    ],
+    "cssEntrypoint": "src/index.css",
+    "supportedLocales": ["en", "fa"]
+  },
+  "colors": {
+    "wood": {
+      "walnutDeep": { "value": "#342217", "cssVar": "--nb-walnut-deep", "role": "Deepest carved walnut rail base & primary dark wood fill" },
+      "walnutMid": { "value": "#4a3122", "cssVar": "--nb-walnut-mid", "role": "Mid-tone honey-walnut wood surface" },
+      "walnutLight": { "value": "#644530", "cssVar": "--nb-walnut-light", "role": "Warm wood top bevel & hover highlight" },
+      "walnutRailTop": { "value": "#523827", "cssVar": "--nb-walnut-rail-top", "role": "Top gradient edge of carved walnut rail" },
+      "walnutRailBottom": { "value": "#322015", "cssVar": "--nb-walnut-rail-bottom", "role": "Bottom gradient edge of carved walnut rail" },
+      "walnutCanvasBg": { "value": "#241913", "cssVar": "--nb-canvas-bg", "role": "Warm espresso app root backdrop (never pure black)" }
+    },
+    "brass": {
+      "brass": { "value": "#d9a84e", "cssVar": "--nb-brass", "role": "Primary antique brass inlay, focus ring & active accent" },
+      "brassSoft": { "value": "#f0cf89", "cssVar": "--nb-brass-soft", "role": "Light brass icons/labels on dark walnut rails" },
+      "brassDeep": { "value": "#8a6020", "cssVar": "--nb-brass-deep", "role": "Pressed brass border & engraved groove edge" },
+      "brassButtonTop": { "value": "#e2b862", "cssVar": "--nb-brass-btn-top", "role": "Antique brass pill CTA top sheen" },
+      "brassButtonBottom": { "value": "#c5923a", "cssVar": "--nb-brass-btn-bottom", "role": "Antique brass pill CTA base tone" }
+    },
+    "paper": {
+      "paper": { "value": "#f6efe2", "cssVar": "--nb-paper", "role": "Primary cotton sketchbook sheet & dot-grid field" },
+      "paperBright": { "value": "#fdfaf4", "cssVar": "--nb-paper-bright", "role": "Polaroid print highlight & active card face" },
+      "paperWarm": { "value": "#efe4d0", "cssVar": "--nb-paper-warm", "role": "Warm recessed tab bar & secondary card strip" },
+      "paperEdge": { "value": "#d8c6aa", "cssVar": "--nb-paper-edge", "role": "Deckle card border & divider tone" },
+      "kraft": { "value": "#cfa97c", "cssVar": "--nb-kraft", "role": "Natural kraft cardboard clipboard header & backing" },
+      "kraftLight": { "value": "#d7b68a", "cssVar": "--nb-kraft-light", "role": "Kraft gradient top edge" },
+      "kraftDeep": { "value": "#c49e6f", "cssVar": "--nb-kraft-deep", "role": "Kraft gradient lower edge" }
+    },
+    "ink": {
+      "ink": { "value": "#2c1f16", "cssVar": "--nb-ink", "role": "Primary dark sepia ink on cotton paper (WCAG AAA)" },
+      "inkSecondary": { "value": "#473425", "cssVar": "--nb-ink-secondary", "role": "Body copy & handwritten memory notes on paper" },
+      "inkMuted": { "value": "#675240", "cssVar": "--nb-ink-muted", "role": "Subtitles, hints & secondary metadata (WCAG AA on paper)" },
+      "inkOnWood": { "value": "#f7efe2", "cssVar": "--nb-ink-on-wood", "role": "High-contrast warm cream label on walnut rails" },
+      "inkOnBrass": { "value": "#24160c", "cssVar": "--nb-ink-on-brass", "role": "High-contrast sepia ink on antique brass buttons" }
+    },
+    "accents": {
+      "terracotta": { "value": "#a94732", "cssVar": "--nb-terracotta", "role": "Pressed wax seal, progress highlight & warm error/alert" },
+      "terracottaBright": { "value": "#c85a42", "cssVar": "--nb-terracotta-bright", "role": "Wax seal specular highlight" },
+      "terracottaDeep": { "value": "#7d2c1d", "cssVar": "--nb-terracotta-deep", "role": "Wax seal pressed bevel shadow" },
+      "sage": { "value": "#3f6647", "cssVar": "--nb-sage", "role": "Restored rubber stamp, completed checkmarks & botanical badge" },
+      "washiOchre": { "value": "rgba(232, 215, 174, 0.84)", "cssVar": "--nb-washi-ochre", "role": "Translucent ochre masking tape strip" },
+      "washiSage": { "value": "rgba(194, 211, 187, 0.84)", "cssVar": "--nb-washi-sage", "role": "Translucent sage masking tape strip" }
+    },
+    "scrim": {
+      "modalBackdrop": { "value": "rgba(28, 18, 11, 0.56)", "cssVar": "--nb-scrim-modal", "role": "Warm espresso modal backdrop (strictly never pure #000)" },
+      "splashTop": { "value": "rgba(35, 22, 14, 0.55)", "cssVar": "--nb-scrim-splash-top", "role": "Upper splash legibility scrim" },
+      "splashBottom": { "value": "rgba(35, 22, 14, 0.75)", "cssVar": "--nb-scrim-splash-bottom", "role": "Lower splash card grounding scrim" }
+    },
+    "moodHarmony3D": {
+      "morning": { "sky": "#F6FAFF", "bounce": "#DFBC96", "sun": "#FFF4DC" },
+      "golden_hour": { "backdropTop": "#F8CB92", "backdropBottom": "#77443B", "sun": "#FFA94D" },
+      "rainy_night": { "backdropTop": "#283859", "backdropBottom": "#0D1323", "lampWarm": "#FFB966" }
+    }
+  },
+  "typography": {
+    "families": {
+      "sans": {
+        "value": "'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif",
+        "cssVar": "--font-notebook-sans",
+        "offlineAssets": [
+          "public/fonts/Vazirmatn-Regular.woff2",
+          "public/fonts/Vazirmatn-SemiBold.woff2",
+          "public/fonts/Vazirmatn-Bold.woff2"
+        ]
+      },
+      "serif": {
+        "value": "'Vazirmatn', Georgia, 'Times New Roman', serif",
+        "cssVar": "--font-notebook-serif",
+        "notes": "Vazirmatn leads so Persian RTL headings stay crisp while Latin editorial headers use Georgia serif"
+      }
+    },
+    "scalePx": {
+      "microBadge": 10,
+      "caption": 11,
+      "bodySm": 12,
+      "body": 14,
+      "titleSm": 16,
+      "title": 20,
+      "display": 24
+    },
+    "rules": {
+      "numericFormatting": "Use tabular-nums and i18n formatNumber()/formatPercent() for Persian/English parity",
+      "rtlParity": "Use logical spacing (start/end, ps/pe, ms/me) across all UI components"
+    }
+  },
+  "surfaces": {
+    "woodRail": { "className": ".nb-wood-rail", "border": "1px solid rgba(217, 168, 78, 0.42)", "radiusPx": 16 },
+    "woodSlotActive": { "className": ".nb-wood-slot-active", "border": "1px solid rgba(240, 207, 137, 0.78)", "radiusPx": 12 },
+    "paperSheet": { "className": ".nb-paper-sheet", "border": "1px solid rgba(114, 83, 56, 0.28)", "radiusPx": 24 },
+    "dotGrid": { "className": ".nb-dot-grid", "gridSpacingPx": 16, "dotColor": "rgba(118, 88, 62, 0.20)" },
+    "kraftStrip": { "className": ".nb-kraft-strip", "border": "1px solid rgba(102, 70, 42, 0.32)" },
+    "paperCard": { "className": ".nb-paper-card", "border": "1px solid rgba(116, 84, 56, 0.26)", "radiusPx": 16 },
+    "washiTape": { "className": ".nb-washi-tape", "dashedEdge": "1px dashed rgba(132, 102, 66, 0.24)" },
+    "waxSeal": { "className": ".nb-wax-seal", "radius": "9999px" },
+    "rubberStamp": { "className": ".nb-rubber-stamp", "border": "1.5px solid currentColor", "letterSpacing": "0.03em" },
+    "brassButton": { "className": ".nb-brass-btn", "border": "1px solid #8a6020", "radiusPx": 12 },
+    "paperGrainSpec": {
+      "notes": "When adding tactile paper grain overlay, use inline lightweight SVG feTurbulence data-URI at 0.03-0.05 opacity or subtle CSS radial stipple (zero external network fetches, zero heavy WebView filter repaints)."
+    }
+  },
+  "shadows": {
+    "woodRail": "inset 0 1px 0 rgba(255, 232, 194, 0.18), inset 0 -1px 0 rgba(18, 10, 5, 0.55), 0 8px 22px rgba(20, 11, 6, 0.42)",
+    "paperSheet": "inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 14px 36px rgba(28, 17, 10, 0.36)",
+    "paperCard": "0 2px 6px rgba(45, 28, 16, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9)",
+    "waxSeal": "inset 0 2px 4px rgba(255, 218, 190, 0.35), inset 0 -3px 6px rgba(64, 18, 10, 0.55), 0 4px 12px rgba(56, 20, 12, 0.35)",
+    "brassButton": "inset 0 1px 0 rgba(255, 244, 214, 0.65), 0 3px 10px rgba(38, 22, 10, 0.25)"
+  },
+  "layout": {
+    "touchTargetMinPx": 48,
+    "portraitReferenceViewport": { "width": 360, "height": 800 },
+    "landscapeReferenceViewport": { "width": 800, "height": 360 },
+    "dioramaMinClearHeightRatio": 0.58,
+    "maxBackdropBlurPx": 4,
+    "safeAreaRequired": true
+  },
+  "motion": {
+    "springSettle": "cubic-bezier(0.22, 1.18, 0.36, 1)",
+    "tactilePress": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    "drawerEnterMs": 220,
+    "pressScale": 0.96,
+    "reducedMotionClass": ".nb-reduced-motion"
+  },
+  "qualityGateForbidden": {
+    "noHardcodedHexInUiTsx": true,
+    "noPureBlack": ["#000", "#000000", "rgb(0, 0, 0)", "rgba(0, 0, 0", "bg-black", "text-black"],
+    "forbiddenTailwindPalettes": ["slate", "gray", "zinc", "neutral", "blue", "indigo", "violet", "purple", "fuchsia", "cyan"],
+    "forbiddenBlurClasses": ["backdrop-blur-lg", "backdrop-blur-xl", "backdrop-blur-2xl", "backdrop-blur-3xl"]
+  }
+}
