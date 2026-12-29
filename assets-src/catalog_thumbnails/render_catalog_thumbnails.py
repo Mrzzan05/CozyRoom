@@ -585,12 +585,12 @@ HERO_BLENDS = [
     ("plant_monstera", 32.0, 20.0, 0.84),
     ("vinyl_player_retro", 34.0, 28.0, 0.84),
     ("bookshelf_tall", 28.0, 14.0, 0.86),
+    ("rug_woven_warm", 32.0, 46.0, 0.78),
+    ("side_table_round", 32.0, 22.0, 0.84),
 ]
 
 PROCEDURAL_ITEMS = [
     "teapot_ceramic_set",
-    "rug_woven_warm",
-    "side_table_round",
     "plant_pothos_small",
     "mug_ceramic",
     "books_stack",

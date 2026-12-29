@@ -202,6 +202,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'rug',
       primaryColor: '#C97B63',
       accentColor: '#EFE4D4',
+      modelUrl: './models/rug_woven_warm.glb',
     },
   },
   {
@@ -220,6 +221,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'cylinder',
       primaryColor: '#D4A373',
       accentColor: '#9C6F44',
+      modelUrl: './models/side_table_round.glb',
     },
   },
 
