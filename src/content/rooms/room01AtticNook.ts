@@ -7,7 +7,7 @@ import { deepFreeze } from '../freeze';
 
 const RAW_ROOM_01_ATTIC_NOOK: RoomDefinitionInput = {
   id: 'room_01_attic_nook',
-  version: 1,
+  version: 2,
   name: 'Cozy Attic Nook',
   subtitle: 'A dusty sunlit corner under the eaves waiting to feel like home.',
   mode: 'handcrafted',
@@ -270,6 +270,15 @@ const RAW_ROOM_01_ATTIC_NOOK: RoomDefinitionInput = {
       rotation: 90,
       containsItemIds: ['books_stack', 'frame_art_large', 'mug_ceramic'],
     },
+    {
+      instanceId: 'box_memories_01',
+      catalogItemId: 'box_decor_small',
+      mountType: 'floor',
+      gridX: 9,
+      gridZ: 10,
+      rotation: 270,
+      containsItemIds: ['plant_pothos_small', 'books_stack'],
+    },
   ],
   secretNotes: [
     {
@@ -278,6 +287,13 @@ const RAW_ROOM_01_ATTIC_NOOK: RoomDefinitionInput = {
       body: 'Welcome to your little corner under the eaves. Pry open the window boards, spin a warm record, and take all the time you need making this nook your own.',
       unlockCondition: 'on_unpack',
       targetId: 'box_decor_01',
+    },
+    {
+      id: 'note_attic_heirloom',
+      title: 'About the Woven Rug',
+      body: 'Grandmother spread that madder-and-indigo carpet here thirty autumns ago so cold mornings would still feel warm underfoot. Brush off the dust and let the afternoon sun hit the center medallion.',
+      unlockCondition: 'on_unpack',
+      targetId: 'box_memories_01',
     },
   ],
   progressWeights: {

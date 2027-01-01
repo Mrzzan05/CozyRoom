@@ -1093,9 +1093,9 @@ describe('Room Session Engine & Tools', () => {
     // 2. Room content update bumps version 1 -> 2 and adds two new entities:
     //    - one in a free spot (14, 12)
     //    - one colliding with the player's moved side_table_01 at (12, 12)
-    const roomV2 = RoomDefinitionSchema.parse({
+    const roomNext = RoomDefinitionSchema.parse({
       ...ROOM_01_ATTIC_NOOK,
-      version: 2,
+      version: ROOM_01_ATTIC_NOOK.version + 1,
       initialEntities: [
         ...ROOM_01_ATTIC_NOOK.initialEntities,
         {
@@ -1117,9 +1117,9 @@ describe('Room Session Engine & Tools', () => {
       ],
     });
 
-    const merged = restoreRoomSession(roomV2, BASE_CATALOG, savedV1);
+    const merged = restoreRoomSession(roomNext, BASE_CATALOG, savedV1);
 
-    // Both new v2 entities MUST appear in the restored room (colliding one relocated cleanly)!
+    // Both new version-bumped entities MUST appear in the restored room (colliding one relocated cleanly)!
     const bonusPlant = merged.entities.find(
       (e) => e.instanceId === 'plant_v2_bonus',
     );
@@ -1137,7 +1137,7 @@ describe('Room Session Engine & Tools', () => {
         relocatedLamp!,
         merged.entities.filter((e) => e.instanceId !== relocatedLamp!.instanceId),
         BASE_CATALOG,
-        roomV2,
+        roomNext,
       ),
     ).toEqual({ ok: true });
 
@@ -1159,5 +1159,56 @@ describe('Room Session Engine & Tools', () => {
     }
     const unique = new Set(placements.map((p) => `${p.x},${p.z}`));
     expect(unique.size).toBe(3);
+  });
+
+  it('safely upgrades a legacy Room 01 v1 save payload into Room 01 v2, preserving player work and merging box_memories_01', () => {
+    // Reconstruct the exact legacy Room 01 v1 definition (before box_memories_01 & note_attic_heirloom).
+    const legacyRoom01V1 = RoomDefinitionSchema.parse({
+      ...ROOM_01_ATTIC_NOOK,
+      version: 1,
+      initialEntities: ROOM_01_ATTIC_NOOK.initialEntities.filter(
+        (e) => e.instanceId !== 'box_memories_01',
+      ),
+      secretNotes: ROOM_01_ATTIC_NOOK.secretNotes.filter(
+        (n) => n.id !== 'note_attic_heirloom',
+      ),
+    });
+
+    let v1 = createRoomSession(legacyRoom01V1, BASE_CATALOG);
+    v1 = setActivePaintColor(v1, '#D7A98C').state;
+    v1 = unpackBox(v1, 'box_decor_01').state;
+    // Move armchair right onto (8, 10) overlapping (9, 10) where v2's box_memories_01 wants to spawn!
+    v1 = moveEntity(v1, 'armchair_reading', { gridX: 8, gridZ: 10 }).state;
+    const savedV1 = exportRoomSaveState(v1, '2026-12-30T10:00:00.000Z');
+    expect(savedV1.roomVersion).toBe(1);
+
+    // Restore that legacy v1 save into live ROOM_01_ATTIC_NOOK (version 2)!
+    const upgraded = restoreRoomSession(ROOM_01_ATTIC_NOOK, BASE_CATALOG, savedV1);
+
+    expect(upgraded.room.version).toBe(2);
+    expect(upgraded.activePaintColor).toBe('#D7A98C');
+    expect(upgraded.openedBoxIds).toContain('box_decor_01');
+    expect(upgraded.unlockedNoteIds).toContain('note_attic_welcome');
+
+    // New v2 box_memories_01 MUST be merged safely without overlapping the moved armchair!
+    const mergedBox = upgraded.entities.find(
+      (e) => e.instanceId === 'box_memories_01',
+    );
+    expect(mergedBox).toBeDefined();
+    for (const entity of upgraded.entities) {
+      expect(
+        validateEntityPlacement(
+          entity,
+          upgraded.entities,
+          BASE_CATALOG,
+          ROOM_01_ATTIC_NOOK,
+        ),
+      ).toEqual({ ok: true });
+    }
+
+    // Unpacking the newly merged box unlocks note_attic_heirloom cleanly!
+    const afterUnpack = unpackBox(upgraded, 'box_memories_01');
+    expect(afterUnpack.changed).toBe(true);
+    expect(afterUnpack.state.unlockedNoteIds).toContain('note_attic_heirloom');
   });
 });

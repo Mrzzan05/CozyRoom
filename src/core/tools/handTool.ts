@@ -224,43 +224,69 @@ function findFirstAvailableWallSpot(
     }
 
     const spanIndices = buildCenterOutwardIndices(maxSpanStart);
-    for (const elevation of PREFERRED_WALL_ELEVATIONS_METERS) {
-      if (elevation + item.footprint.heightMeters > room.wallHeightMeters + 1e-6) {
-        continue;
-      }
+    const wallOpeningsOnWall = room.wallOpenings.filter(
+      (opening) => opening.wallId === wall,
+    );
 
-      for (const pos of spanIndices) {
-        const gridX =
-          wall === 'wall_west'
-            ? 0
-            : wall === 'wall_east'
-              ? room.gridWidth - 1
-              : pos;
-        const gridZ =
-          wall === 'wall_north'
-            ? 0
-            : wall === 'wall_south'
-              ? room.gridDepth - 1
-              : pos;
+    // Two-pass preference: first keep a 1-cell visual breathing margin around windows/curtains,
+    // then fall back to flush-adjacent cells only if the wall is too crowded.
+    for (const openingMargin of [1, 0]) {
+      for (const elevation of PREFERRED_WALL_ELEVATIONS_METERS) {
+        if (elevation + item.footprint.heightMeters > room.wallHeightMeters + 1e-6) {
+          continue;
+        }
 
-        const candidate: RoomEntitySpawn = {
-          instanceId,
-          catalogItemId: item.id,
-          mountType: wall,
-          gridX,
-          gridZ,
-          wallElevationMeters: elevation,
-          rotation: 0,
-        };
+        for (const pos of spanIndices) {
+          if (openingMargin > 0 && wallOpeningsOnWall.length > 0) {
+            const spanStart = pos;
+            const spanEnd = pos + item.footprint.width - 1;
+            const elevTop = elevation + item.footprint.heightMeters;
+            const nearOpening = wallOpeningsOnWall.some((op) => {
+              const opStart = op.gridStart - openingMargin;
+              const opEnd = op.gridStart + op.widthCells - 1 + openingMargin;
+              const horizNear = spanStart <= opEnd && spanEnd >= opStart;
+              const vertNear =
+                elevation < op.elevationMeters + op.heightMeters + 0.15 &&
+                elevTop > op.elevationMeters - 0.15;
+              return horizNear && vertNear;
+            });
+            if (nearOpening) {
+              continue;
+            }
+          }
 
-        const check = validateEntityPlacement(
-          candidate,
-          existingEntities,
-          catalog as Record<string, CatalogItem>,
-          room,
-        );
-        if (check.ok) {
-          return candidate;
+          const gridX =
+            wall === 'wall_west'
+              ? 0
+              : wall === 'wall_east'
+                ? room.gridWidth - 1
+                : pos;
+          const gridZ =
+            wall === 'wall_north'
+              ? 0
+              : wall === 'wall_south'
+                ? room.gridDepth - 1
+                : pos;
+
+          const candidate: RoomEntitySpawn = {
+            instanceId,
+            catalogItemId: item.id,
+            mountType: wall,
+            gridX,
+            gridZ,
+            wallElevationMeters: elevation,
+            rotation: 0,
+          };
+
+          const check = validateEntityPlacement(
+            candidate,
+            existingEntities,
+            catalog as Record<string, CatalogItem>,
+            room,
+          );
+          if (check.ok) {
+            return candidate;
+          }
         }
       }
     }

@@ -109,12 +109,12 @@ describe('Headless Room 01 (Cozy Attic Nook) Full Playthrough', () => {
     }
     expect(state.progress.fixtures.ratio).toBe(1);
 
-    // 4. Unpack both moving boxes with `hand` and validate every spawned item.
+    // 4. Unpack all moving boxes with `hand` and validate every spawned item.
     const selectHand = selectTool(state, 'hand');
     state = selectHand.state;
     allEvents.push(...selectHand.events);
 
-    const boxIds = ['box_decor_01', 'box_books_01'];
+    const boxIds = ['box_decor_01', 'box_books_01', 'box_memories_01'];
     const unpackedSpawnIds: string[] = [];
 
     for (const boxId of boxIds) {
@@ -134,7 +134,7 @@ describe('Headless Room 01 (Cozy Attic Nook) Full Playthrough', () => {
 
     expect(state.openedBoxIds).toEqual(boxIds);
     expect(state.progress.unpacking.ratio).toBe(1);
-    expect(unpackedSpawnIds).toHaveLength(6);
+    expect(unpackedSpawnIds).toHaveLength(8);
 
     // Every entity currently in the room (starter + all 6 unpacked surface_top & wall items) must pass placement validation.
     for (const entity of state.entities) {
@@ -149,25 +149,35 @@ describe('Headless Room 01 (Cozy Attic Nook) Full Playthrough', () => {
       ).toEqual({ ok: true });
     }
 
-    // Unpacked North wall postcard frame must NOT land on the unboarded window opening (gridX: 7..10, y: 1.1..2.1).
+    // Unpacked North wall postcard frame must NOT land on the unboarded window opening (gridX: 7..10)
+    // AND keeps a 1-cell breathing margin clear of the sheer curtains (gridX: 6 and 11)!
     const unpackedPhoto = state.entities.find(
       (e) => e.catalogItemId === 'frame_photo_small',
     );
     expect(unpackedPhoto).toBeDefined();
     if (unpackedPhoto && unpackedPhoto.mountType === 'wall_north') {
-      const overlapsWindowX =
-        unpackedPhoto.gridX <= 10 && unpackedPhoto.gridX + 1 >= 7;
+      const overlapsWindowOrCurtainX =
+        unpackedPhoto.gridX <= 11 && unpackedPhoto.gridX + 1 >= 6;
       const elev = unpackedPhoto.wallElevationMeters ?? 0;
       const overlapsWindowY = elev < 2.1 && elev + 0.45 > 1.1;
-      expect(overlapsWindowX && overlapsWindowY).toBe(false);
+      expect(overlapsWindowOrCurtainX && overlapsWindowY).toBe(false);
     }
 
-    // Room 01's hidden secret note must have unlocked on unpacking box_decor_01.
-    expect(state.unlockedNoteIds).toEqual(['note_attic_welcome']);
+    // Both hidden Room 01 secret notes must have unlocked on unpacking box_decor_01 and box_memories_01.
+    expect(state.unlockedNoteIds).toEqual([
+      'note_attic_welcome',
+      'note_attic_heirloom',
+    ]);
     expect(
       allEvents.filter(
         (e) =>
           e.type === 'note_unlocked' && e.noteId === 'note_attic_welcome',
+      ),
+    ).toHaveLength(1);
+    expect(
+      allEvents.filter(
+        (e) =>
+          e.type === 'note_unlocked' && e.noteId === 'note_attic_heirloom',
       ),
     ).toHaveLength(1);
 
