@@ -194,6 +194,67 @@ def add_beveled_box(
     return obj
 
 
+def unwrap_smart_with_priority(
+    obj: bpy.types.Object,
+    priority_vgroup: Optional[str] = None,
+    priority_scale: float = 2.0,
+    island_margin: float = 0.006,
+    angle_limit_deg: float = 66.0,
+) -> bpy.types.MeshUVLoopLayer:
+    """
+    Creates an active 'BakeUV' layer, runs smart_project, optionally boosts texel
+    density for faces inside `priority_vgroup`, and repacks cleanly with margin.
+    """
+    bake_uv = obj.data.uv_layers.get("BakeUV")
+    if bake_uv is None:
+        bake_uv = obj.data.uv_layers.new(name="BakeUV")
+    obj.data.uv_layers.active = bake_uv
+    bake_uv.active_render = True
+
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(
+        angle_limit=math.radians(angle_limit_deg),
+        island_margin=island_margin,
+        area_weight=0.0,
+        correct_aspect=True,
+        scale_to_bounds=True,
+    )
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    if priority_vgroup and priority_vgroup in obj.vertex_groups:
+        vg_idx = obj.vertex_groups[priority_vgroup].index
+        p_verts = {
+            v.index for v in obj.data.vertices if any(g.group == vg_idx for g in v.groups)
+        }
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        uv_lay = bm.loops.layers.uv.get("BakeUV")
+        if uv_lay is not None:
+            p_loops = [
+                lp for f in bm.faces if all(v.index in p_verts for v in f.verts) for lp in f.loops
+            ]
+            if p_loops:
+                cu = sum(lp[uv_lay].uv.x for lp in p_loops) / len(p_loops)
+                cv = sum(lp[uv_lay].uv.y for lp in p_loops) / len(p_loops)
+                for lp in p_loops:
+                    lp[uv_lay].uv.x = cu + (lp[uv_lay].uv.x - cu) * priority_scale
+                    lp[uv_lay].uv.y = cv + (lp[uv_lay].uv.y - cv) * priority_scale
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
+
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=island_margin)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    return bake_uv
+
+
 def add_beveled_cylinder(
     parts: list[bpy.types.Object],
     name: str,
