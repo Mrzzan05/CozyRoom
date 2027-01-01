@@ -13,6 +13,7 @@ export type SfxKind =
   | 'tool_select'
   | 'mood_switch'
   | 'trash_pop'
+  | 'broom_swish'
   | 'wood_creak'
   | 'wood_pry'
   | 'box_unpack'
@@ -60,6 +61,7 @@ const MASTER_GAIN_LEVEL = 0.78;
 const SCRUB_THROTTLE_MS = 90;
 const PAINT_THROTTLE_MS = 110;
 const TRASH_POP_THROTTLE_MS = 55;
+const BROOM_SWISH_THROTTLE_MS = 165;
 const SUSPEND_RAMP_DELAY_MS = 65;
 
 /**
@@ -115,6 +117,7 @@ interface AudioRuntime {
   lastScrubMs: number;
   lastPaintMs: number;
   lastTrashPopMs: number;
+  lastBroomSwishMs: number;
 }
 
 function clampUnit(value: number, fallback: number): number {
@@ -193,6 +196,7 @@ const runtime: AudioRuntime = {
   lastScrubMs: 0,
   lastPaintMs: 0,
   lastTrashPopMs: 0,
+  lastBroomSwishMs: 0,
 };
 
 function getAudioContextCtor(): (new () => AudioContext) | null {
@@ -1010,6 +1014,11 @@ export function playSfx(kind: SfxKind, options?: PlaySfxOptions): void {
       return;
     }
     runtime.lastTrashPopMs = nowMs;
+  } else if (kind === 'broom_swish') {
+    if (nowMs - runtime.lastBroomSwishMs < BROOM_SWISH_THROTTLE_MS) {
+      return;
+    }
+    runtime.lastBroomSwishMs = nowMs;
   }
 
   const ctx = ensureAudioContext();
@@ -1046,6 +1055,31 @@ export function playSfx(kind: SfxKind, options?: PlaySfxOptions): void {
         playFilteredNoise(ctx, dest, 'bandpass', 1800, 1.4, 0.09, 0.08);
       }
       break;
+
+    case 'broom_swish': {
+      // Warm straw bristle sweep foley mapped to drag speed (CC0 cloth sample + dry brush noise fallback)
+      const rate = 0.92 + speed * 0.44;
+      const cutoff = 1150 + speed * 850;
+      const played = playDecodedSample(ctx, dest, 'cloth', {
+        gain: 0.22 + speed * 0.2,
+        playbackRate: rate,
+        bandpassHz: cutoff,
+        q: 1.25,
+      });
+      if (!played) {
+        const freq = 1280 + speed * 720 + Math.random() * 220;
+        playFilteredNoise(
+          ctx,
+          dest,
+          'bandpass',
+          freq,
+          1.4,
+          0.055 + speed * 0.04,
+          0.11,
+        );
+      }
+      break;
+    }
 
     case 'wood_creak':
       if (!playDecodedSample(ctx, dest, 'creak', { gain: 0.56, playbackRate: 1.0 })) {
@@ -1230,4 +1264,5 @@ export function resetAudioForTesting(initialMuted = false): void {
   runtime.lastScrubMs = 0;
   runtime.lastPaintMs = 0;
   runtime.lastTrashPopMs = 0;
+  runtime.lastBroomSwishMs = 0;
 }

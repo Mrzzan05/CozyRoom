@@ -1039,6 +1039,8 @@ function DioramaScene({
           entities={entities}
           mood={activeMood}
           touchArbitrator={touchArbitrator}
+          reducedMotion={reducedMotion}
+          onActiveInteraction={wakeRenderLoop}
         />
 
         <DustMotesLayer

@@ -45,6 +45,16 @@ import {
   isWithinTapSlop,
   type TouchArbitrator,
 } from './touchArbitration';
+import {
+  COLLECT_KICK_DURATION_SEC,
+  TAP_WHISK_DURATION_SEC,
+  buildSweepingBroomGeometry,
+  createBroomPoseOut,
+  createInitialBroomState,
+  stepBroomKinematics,
+  type BroomKinematicState,
+  type BroomPoseOut,
+} from './sweepingBroom';
 import type { WallSurfaceId } from './windowLayout';
 
 const ALL_WALL_SURFACES: readonly WallSurfaceId[] = [
@@ -96,6 +106,8 @@ interface RoomEntitiesProps {
   readonly entities: readonly RoomEntitySpawn[];
   readonly mood: LightingMood;
   readonly touchArbitrator: TouchArbitrator;
+  readonly reducedMotion?: boolean;
+  readonly onActiveInteraction?: () => void;
 }
 
 interface DragPreviewState {
@@ -969,6 +981,8 @@ export const RoomEntities = memo(function RoomEntities({
   entities,
   mood,
   touchArbitrator,
+  reducedMotion = false,
+  onActiveInteraction,
 }: RoomEntitiesProps) {
   const activeTool = useGameStore((s) => s.session.activeTool);
   const rawShowcaseMode = useGameStore((s) => s.isShowcaseMode);
@@ -990,6 +1004,7 @@ export const RoomEntities = memo(function RoomEntities({
   const beginStroke = useGameStore((s) => s.beginStroke);
   const commitStroke = useGameStore((s) => s.commitStroke);
   const notifyInvalidAction = useGameStore((s) => s.notifyInvalidAction);
+  const emitBroomSweepFeedback = useGameStore((s) => s.emitBroomSweepFeedback);
 
   const visibleWalls = useWallVisibility();
   const { camera, gl } = useThree();
@@ -1000,6 +1015,21 @@ export const RoomEntities = memo(function RoomEntities({
   const trashSweepRef = useRef<ActiveTrashSweepSession | null>(null);
   const pendingTapRef = useRef<PendingEntityTap | null>(null);
   const sweepReticleRef = useRef<THREE.Group>(null);
+  const broomGroupRef = useRef<THREE.Group>(null);
+  const broomStateRef = useRef<BroomKinematicState | null>(null);
+  if (broomStateRef.current === null) {
+    broomStateRef.current = createInitialBroomState();
+  }
+  const broomPoseRef = useRef<BroomPoseOut | null>(null);
+  if (broomPoseRef.current === null) {
+    broomPoseRef.current = createBroomPoseOut();
+  }
+  const broomGeometry = useMemo(() => buildSweepingBroomGeometry(), []);
+  useEffect(() => {
+    return () => {
+      broomGeometry.dispose();
+    };
+  }, [broomGeometry]);
   const dragSessionRef = useRef<ActiveDragSession | null>(null);
   const animRegistryRef = useRef<Map<string, EntityAnimRecord> | null>(null);
   if (animRegistryRef.current === null) {
@@ -1014,14 +1044,48 @@ export const RoomEntities = memo(function RoomEntities({
   const roomWidth = room.gridWidth * room.cellSizeMeters;
   const roomDepth = room.gridDepth * room.cellSizeMeters;
 
-  // Single centralized useFrame animating all active entities (replaces 20-40 per-entity useFrame loops
-  // and cleanly resets crowbar pry-jolt scale once finished).
+  // Single centralized useFrame animating all active entities AND the 3D sweeping broom
+  // (replaces 20-40 per-entity useFrame loops; ZERO heap allocations per frame).
   useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+
+    // 1. Tactile 3D sweeping broom kinematics (skipped instantly when hidden/idle)
+    const broomGroup = broomGroupRef.current;
+    const broomState = broomStateRef.current;
+    const broomPose = broomPoseRef.current;
+    if (
+      broomGroup &&
+      broomState &&
+      broomPose &&
+      (broomState.active ||
+        broomState.hovering ||
+        broomState.tapWhiskRemainingSec > 0 ||
+        broomState.scale > 0.001)
+    ) {
+      const visible = stepBroomKinematics(
+        broomState,
+        broomPose,
+        delta,
+        RUG_TOP_ELEVATION_METERS * 0.65,
+        reducedMotion,
+      );
+      broomGroup.visible = visible;
+      if (visible) {
+        broomGroup.position.set(broomPose.posX, broomPose.posY, broomPose.posZ);
+        broomGroup.rotation.set(broomPose.rotX, broomPose.rotY, broomPose.rotZ);
+        broomGroup.scale.set(
+          broomPose.scaleX,
+          broomPose.scaleY,
+          broomPose.scaleZ,
+        );
+        onActiveInteraction?.();
+      }
+    }
+
     const registry = animRegistryRef.current;
     if (!registry || registry.size === 0) {
       return;
     }
-    const delta = Math.min(rawDelta, 0.05);
     let nowMs = 0;
 
     for (const rec of registry.values()) {
@@ -1204,12 +1268,78 @@ export const RoomEntities = memo(function RoomEntities({
 
   // Global drag, tap-disambiguation, and floor-wide touch trash-sweep listeners.
   useEffect(() => {
+    const updateBroomPointer = (
+      worldX: number,
+      worldZ: number,
+      isDragging: boolean,
+    ) => {
+      const b = broomStateRef.current;
+      if (!b) {
+        return;
+      }
+      const nowMs = Date.now();
+      if (!b.initialized || b.scale < 0.05) {
+        b.worldX = worldX;
+        b.worldZ = worldZ;
+        b.targetWorldX = worldX;
+        b.targetWorldZ = worldZ;
+        b.lastMoveMs = nowMs;
+        b.initialized = true;
+      } else {
+        const dx = worldX - b.targetWorldX;
+        const dz = worldZ - b.targetWorldZ;
+        const dist = Math.hypot(dx, dz);
+        const dtSec = Math.max(0.01, (nowMs - b.lastMoveMs) / 1000);
+        if (dist > 0.008) {
+          b.targetHeadingRad = Math.atan2(dx, dz);
+          const instSpeed = Math.min(1, dist / dtSec / 2.2);
+          b.speed = b.speed * 0.45 + instSpeed * 0.55;
+        }
+        b.targetWorldX = worldX;
+        b.targetWorldZ = worldZ;
+        b.lastMoveMs = nowMs;
+
+        if (
+          isDragging &&
+          (dist >= 0.075 || (b.speed > 0.14 && nowMs - b.lastFeedbackMs >= 175))
+        ) {
+          b.lastFeedbackMs = nowMs;
+          emitBroomSweepFeedback([worldX, 0.03, worldZ], Math.max(0.28, b.speed));
+        }
+      }
+      b.active = isDragging;
+      onActiveInteraction?.();
+    };
+
+    const triggerBroomTapWhisk = (worldX: number, worldZ: number) => {
+      const b = broomStateRef.current;
+      if (!b) {
+        return;
+      }
+      b.worldX = worldX;
+      b.worldZ = worldZ;
+      b.targetWorldX = worldX;
+      b.targetWorldZ = worldZ;
+      b.targetHeadingRad = 0.52;
+      b.headingRad = 0.52;
+      b.speed = 0.72;
+      b.scale = Math.max(b.scale, 0.35);
+      b.tapWhiskRemainingSec = TAP_WHISK_DURATION_SEC;
+      b.collectKickSec = COLLECT_KICK_DURATION_SEC;
+      b.initialized = true;
+      emitBroomSweepFeedback([worldX, 0.03, worldZ], 0.72);
+      onActiveInteraction?.();
+    };
+
     const endTrashSweep = () => {
       if (trashSweepRef.current !== null) {
         const wasConfirmed = trashSweepRef.current.confirmed;
         trashSweepRef.current = null;
         if (sweepReticleRef.current) {
           sweepReticleRef.current.visible = false;
+        }
+        if (broomStateRef.current) {
+          broomStateRef.current.active = false;
         }
         if (wasConfirmed) {
           commitStroke();
@@ -1228,6 +1358,10 @@ export const RoomEntities = memo(function RoomEntities({
 
     const cancelAllInteractions = () => {
       pendingTapRef.current = null;
+      if (broomStateRef.current) {
+        broomStateRef.current.hovering = false;
+        broomStateRef.current.tapWhiskRemainingSec = 0;
+      }
       endTrashSweep();
       cancelDrag();
       setHoveredId(null);
@@ -1242,6 +1376,7 @@ export const RoomEntities = memo(function RoomEntities({
         );
         sweepReticleRef.current.visible = true;
       }
+      updateBroomPointer(worldX, worldZ, true);
 
       const hits = findFloorTrashWithinRadius(
         worldX,
@@ -1251,6 +1386,9 @@ export const RoomEntities = memo(function RoomEntities({
         room,
         TRASH_SWEEP_RADIUS_METERS,
       );
+      if (hits.length > 0 && broomStateRef.current) {
+        broomStateRef.current.collectKickSec = COLLECT_KICK_DURATION_SEC;
+      }
       for (const id of hits) {
         removeEntity(id);
       }
@@ -1435,8 +1573,10 @@ export const RoomEntities = memo(function RoomEntities({
           !touchArbitrator.didGestureHaveMultiTouch() &&
           isWithinTapSlop(sweep.startX, sweep.startY, ev.clientX, ev.clientY)
         ) {
-          // Clean single-finger tap with trash bag -> collect direct or nearest forgiving trash!
+          // Clean single-finger tap with trash bag -> collect direct or nearest forgiving trash
+          // and play a snappy 3D broom-whisk sweep right at that spot!
           if (sweep.directEntityId) {
+            triggerBroomTapWhisk(sweep.startWorldX, sweep.startWorldZ);
             removeEntity(sweep.directEntityId);
           } else {
             const nearest = findFloorTrashWithinRadius(
@@ -1448,6 +1588,7 @@ export const RoomEntities = memo(function RoomEntities({
               TRASH_TAP_FORGIVENESS_METERS,
             );
             if (nearest[0]) {
+              triggerBroomTapWhisk(sweep.startWorldX, sweep.startWorldZ);
               removeEntity(nearest[0]);
             }
           }
@@ -1523,9 +1664,11 @@ export const RoomEntities = memo(function RoomEntities({
     camera,
     catalog,
     commitStroke,
+    emitBroomSweepFeedback,
     gl.domElement,
     moveEntity,
     notifyInvalidAction,
+    onActiveInteraction,
     pryFixture,
     removeEntity,
     room,
@@ -1541,6 +1684,17 @@ export const RoomEntities = memo(function RoomEntities({
       setDragPreview(null);
       touchArbitrator.unlockOrbit('drag');
     }
+    if (activeTool !== 'trash_bag' || isShowcaseMode) {
+      if (broomStateRef.current) {
+        broomStateRef.current.active = false;
+        broomStateRef.current.hovering = false;
+        broomStateRef.current.tapWhiskRemainingSec = 0;
+        broomStateRef.current.scale = 0;
+      }
+      if (broomGroupRef.current) {
+        broomGroupRef.current.visible = false;
+      }
+    }
     if (activeTool !== 'trash_bag' && trashSweepRef.current !== null) {
       const wasConfirmed = trashSweepRef.current.confirmed;
       trashSweepRef.current = null;
@@ -1553,7 +1707,7 @@ export const RoomEntities = memo(function RoomEntities({
       touchArbitrator.unlockOrbit('trash_sweep');
     }
     setHoveredId(null);
-  }, [activeTool, commitStroke, touchArbitrator]);
+  }, [activeTool, isShowcaseMode, commitStroke, touchArbitrator]);
 
   const entitiesById = useMemo(() => {
     const map = new Map<string, RoomEntitySpawn>();
@@ -1642,7 +1796,23 @@ export const RoomEntities = memo(function RoomEntities({
         );
         sweepReticleRef.current.visible = true;
       }
+      if (broomStateRef.current) {
+        const b = broomStateRef.current;
+        b.worldX = e.point.x;
+        b.worldZ = e.point.z;
+        b.targetWorldX = e.point.x;
+        b.targetWorldZ = e.point.z;
+        b.active = true;
+        b.speed = 0.45;
+        b.initialized = true;
+        b.lastMoveMs = Date.now();
+        if (directEntityId) {
+          b.collectKickSec = COLLECT_KICK_DURATION_SEC;
+        }
+        onActiveInteraction?.();
+      }
       if (directEntityId) {
+        emitBroomSweepFeedback([e.point.x, 0.03, e.point.z], 0.65);
         removeEntity(directEntityId);
       }
     } else {
@@ -1732,6 +1902,30 @@ export const RoomEntities = memo(function RoomEntities({
           position={[roomWidth * 0.5, 0.004, roomDepth * 0.5]}
           rotation={[-Math.PI / 2, 0, 0]}
           onPointerDown={(e) => startTrashGesture(e, null)}
+          onPointerMove={(e) => {
+            if (e.pointerType !== 'mouse' || trashSweepRef.current !== null) {
+              return;
+            }
+            const b = broomStateRef.current;
+            if (!b) {
+              return;
+            }
+            if (!b.initialized || b.scale < 0.05) {
+              b.worldX = e.point.x;
+              b.worldZ = e.point.z;
+              b.initialized = true;
+            }
+            b.targetWorldX = e.point.x;
+            b.targetWorldZ = e.point.z;
+            b.hovering = true;
+            onActiveInteraction?.();
+          }}
+          onPointerOut={() => {
+            if (broomStateRef.current) {
+              broomStateRef.current.hovering = false;
+              onActiveInteraction?.();
+            }
+          }}
         >
           <planeGeometry args={[roomWidth, roomDepth]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -2070,6 +2264,22 @@ export const RoomEntities = memo(function RoomEntities({
             transparent
             opacity={0.14}
             depthWrite={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Cozy 3D animated artisan sweeping broom (1 draw call when sweeping, 0 when hidden) */}
+      <group
+        ref={broomGroupRef}
+        name="trash-sweeping-broom"
+        visible={false}
+        raycast={SKIP_RAYCAST}
+      >
+        <mesh geometry={broomGeometry} castShadow raycast={SKIP_RAYCAST}>
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.78}
+            metalness={0.05}
           />
         </mesh>
       </group>

@@ -28,6 +28,7 @@ const scratchColor = new THREE.Color();
 
 const BURST_PALETTES: Readonly<Record<FxBurst['kind'], readonly string[]>> = {
   trash_pop: ['#E7DEC8', '#CFC4B0', '#F5EFE6'],
+  broom_dust: ['#EFE4CE', '#DFC9A1', '#C8B08A'],
   wood_pry: ['#9C6B40', '#7D512D', '#C59B6D'],
   box_unpack: ['#FDE68A', '#FBBF24', '#FDBA74', '#FEF3C7'],
   place_puff: ['#FFF8E7', '#F2E5CF', '#E4D2B5'],
@@ -128,9 +129,11 @@ export const ParticleFxLayer = memo(function ParticleFxLayer({
                 ? 6
                 : burst.kind === 'paint_splatter'
                   ? 5
-                  : burst.kind === 'place_puff'
-                    ? 8
-                    : 12;
+                  : burst.kind === 'broom_dust'
+                    ? 4
+                    : burst.kind === 'place_puff'
+                      ? 8
+                      : 12;
       const scaleMult =
         Math.max(0.25, particleMultiplier) * (reducedMotion ? 0.45 : 1);
       const count = Math.max(2, Math.round(baseCount * scaleMult));
@@ -155,7 +158,9 @@ export const ParticleFxLayer = memo(function ParticleFxLayer({
                 ? 0.42
                 : burst.kind === 'paint_splatter'
                   ? 0.65
-                  : 0.95;
+                  : burst.kind === 'broom_dust'
+                    ? 0.48
+                    : 0.95;
         const radial = speedBase * (0.35 + ring * 0.65);
 
         if (!slot.active) {
@@ -170,7 +175,9 @@ export const ParticleFxLayer = memo(function ParticleFxLayer({
               ? 0.72 + (i % 3) * 0.14
               : burst.kind === 'paint_splatter'
                 ? 0.38 + (i % 3) * 0.08
-                : 0.65 + (i % 4) * 0.1;
+                : burst.kind === 'broom_dust'
+                  ? 0.44 + (i % 3) * 0.09
+                  : 0.65 + (i % 4) * 0.1;
 
         slot.x = burst.position[0] + Math.cos(angle) * (burst.kind === 'soap_suds' ? 0.12 : 0.08);
         slot.y = burst.position[1] + (i % 3) * 0.03;
@@ -183,7 +190,9 @@ export const ParticleFxLayer = memo(function ParticleFxLayer({
             ? 0.34 + ring * 0.35
             : burst.kind === 'paint_splatter'
               ? 0.42 + ring * 0.38
-              : burst.kind === 'zone_sparkle'
+              : burst.kind === 'broom_dust'
+                ? 0.28 + ring * 0.26
+                : burst.kind === 'zone_sparkle'
                 ? 0.8 + ring * 0.9
                 : burst.kind === 'room_celebrate'
                   ? 1.8 + ring * 1.4
@@ -196,8 +205,8 @@ export const ParticleFxLayer = memo(function ParticleFxLayer({
               ? -2.8
               : burst.kind === 'zone_sparkle'
                 ? -0.35
-                : burst.kind === 'trash_pop'
-                  ? -1.4
+                : burst.kind === 'trash_pop' || burst.kind === 'broom_dust'
+                  ? -1.1
                   : -3.2;
 
         slot.baseScale =
@@ -205,7 +214,9 @@ export const ParticleFxLayer = memo(function ParticleFxLayer({
             ? 0.028 + (i % 3) * 0.009
             : burst.kind === 'paint_splatter'
               ? 0.018 + (i % 2) * 0.007
-              : burst.kind === 'wood_pry'
+              : burst.kind === 'broom_dust'
+                ? 0.022 + (i % 2) * 0.008
+                : burst.kind === 'wood_pry'
                 ? 0.048
                 : burst.kind === 'room_celebrate'
                   ? 0.055

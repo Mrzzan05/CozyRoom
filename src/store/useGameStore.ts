@@ -129,6 +129,7 @@ export interface HudToast {
 
 export type FxBurstKind =
   | 'trash_pop'
+  | 'broom_dust'
   | 'wood_pry'
   | 'box_unpack'
   | 'place_puff'
@@ -257,6 +258,10 @@ export interface GameStoreState {
   showToast: (text: string, tone?: 'info' | 'warning') => void;
   dismissToast: () => void;
   notifyInvalidAction: (message: string) => void;
+  emitBroomSweepFeedback: (
+    worldPoint: readonly [number, number, number],
+    speed?: number,
+  ) => void;
   triggerSurfaceHint: () => void;
   clearSurfaceHint: () => void;
   recenterCamera: () => void;
@@ -1791,6 +1796,24 @@ export function createGameStore() {
         playSfx('invalid_bump');
         hapticWarning();
         pushToast(message, 'warning');
+      },
+
+      emitBroomSweepFeedback: (worldPoint, speed = 0.55) => {
+        unlockCozyAudio();
+        playSfx('broom_swish', { speed });
+        hapticSelection(135);
+        const nowMs = Date.now();
+        set((state) => ({
+          fxQueue: [
+            ...state.fxQueue,
+            {
+              id: nextFxId++,
+              kind: 'broom_dust' as const,
+              position: [worldPoint[0], worldPoint[1], worldPoint[2]] as const,
+              createdAtMs: nowMs,
+            },
+          ].slice(-MAX_FX_QUEUE),
+        }));
       },
 
       triggerSurfaceHint: () => {
