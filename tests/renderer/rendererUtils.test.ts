@@ -10,6 +10,7 @@ import {
   computeNormalizedModelTransform,
   getLightingModelEmissiveIntensity,
   resolveAssetUrl,
+  shouldModelCastShadow,
   stepVinylPlatterRotationY,
   VINYL_PLATTER_SPIN_RAD_PER_SEC,
 } from '../../src/renderer/ModelAssetMesh';
@@ -272,5 +273,19 @@ describe('Renderer utilities (surfaceCoords, windowLayout, geometryBatch, ModelA
     const wrapped = stepVinylPlatterRotationY(-Math.PI * 2 + 0.01, 0.05);
     expect(wrapped).toBeGreaterThan(-Math.PI * 2);
     expect(wrapped).toBeLessThan(0);
+  });
+
+  it('keeps directional shadow casting on major furniture/boxes while skipping redundant passes on rugs, wall art, trash, and 1x1 tabletop filler', () => {
+    expect(shouldModelCastShadow(BASE_CATALOG['desk_oak']!, false)).toBe(true);
+    expect(shouldModelCastShadow(BASE_CATALOG['armchair_mustard']!, false)).toBe(true);
+    expect(shouldModelCastShadow(BASE_CATALOG['box_decor_small']!, false)).toBe(true);
+    expect(shouldModelCastShadow(BASE_CATALOG['vinyl_player_retro']!, false)).toBe(true);
+    expect(shouldModelCastShadow(BASE_CATALOG['desk_oak']!, true)).toBe(false);
+
+    expect(shouldModelCastShadow(BASE_CATALOG['rug_woven_warm']!, false)).toBe(false);
+    expect(shouldModelCastShadow(BASE_CATALOG['frame_art_large']!, false)).toBe(false);
+    expect(shouldModelCastShadow(BASE_CATALOG['trash_soda_cans']!, false)).toBe(false);
+    expect(shouldModelCastShadow(BASE_CATALOG['mug_ceramic']!, false)).toBe(false);
+    expect(shouldModelCastShadow(BASE_CATALOG['plant_pothos_small']!, false)).toBe(false);
   });
 });

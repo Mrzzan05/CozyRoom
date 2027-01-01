@@ -206,6 +206,37 @@ export function stepVinylPlatterRotationY(
   return next <= -Math.PI * 2 ? next + Math.PI * 2 : next;
 }
 
+/**
+ * Mobile shadow-pass budget discipline (`AGENTS.md` <= 90 DC, <= 180k tris):
+ * Major floor furniture, boxes, broken fixtures, and larger tabletop pieces cast
+ * crisp directional shadows; flat rugs, flush wall art, tiny 1x1 tabletop filler
+ * props, and floor trash rely on their baked Cycles AO + single batched contact
+ * shadow layer so the shadow map stays lean without visual acne.
+ */
+export function shouldModelCastShadow(
+  item: Pick<CatalogItem, 'category' | 'mountType' | 'footprint'>,
+  isGhost: boolean,
+): boolean {
+  if (isGhost) {
+    return false;
+  }
+  if (
+    item.category === 'rug' ||
+    item.category === 'trash' ||
+    item.category === 'wall_art'
+  ) {
+    return false;
+  }
+  if (
+    item.mountType === 'surface_top' &&
+    item.footprint.width <= 1 &&
+    item.footprint.depth <= 1
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function LoadedGltfModel({
   modelUrl,
   item,
@@ -232,7 +263,7 @@ function LoadedGltfModel({
 
   const normalized = useMemo(() => {
     const cloned = cloneSkeletonScene(gltf.scene);
-    const shouldCastShadow = !isGhost && item.category !== 'rug';
+    const shouldCastShadow = shouldModelCastShadow(item, isGhost);
     const shouldModulateEmissive = !isGhost && item.category === 'lighting';
     const shouldDetectFoliageSway = !isGhost && item.category === 'plant';
     const shouldDetectVinylSpin = !isGhost && item.visual.shape === 'vinyl_player';
