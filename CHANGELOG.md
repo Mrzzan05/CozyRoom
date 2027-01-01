@@ -2,6 +2,26 @@
 
 All notable user-facing changes to **Cozy Room** are documented in this file.
 
+## [0.4.0-phase4-room01] - 2027-01-02 (Phase 4 Room 01 Complete — 100% Sculpted Attic Nook, Persian Heirloom Rug & 3D Sweeping Broom)
+
+### Added
+- **100% Sculpted Room 01 (`Cozy Attic Nook`) — 15 New Phase 4 Blender 5.3 Draco+WebP `.glb` Assets (`21` total in `public/models/`)**:
+  - **Furniture & Heirloom Rug**: Redesigned `bookshelf_tall` v2 (`6,802` tris, `98.4 KB`, tapered legs, carved corbels, beadboard back & 7 curated story props), redesigned heirloom Persian/Anatolian `rug_woven_warm` v3 (`2,756` tris, `60.3 KB`, 16-scallop Toranj central medallion, twin spearhead finials, 4 corner spandrels, botanical ivory vine border, sunlit patina & 40 knotted tassels), and `side_table_round` (`3,324` tris, `59.2 KB`, satin beech, teacup ring patina, brass ferrules, rattan lower shelf & celadon coasters).
+  - **Wall Art, Botanicals & Tabletop Keepsakes**: `frame_art_large` (`33.6 KB`, pressed woodland fern botanical specimen plate + aged oak & brass fillet), `frame_photo_small` (`25.9 KB`, tilted attic rooftop dusk watercolor postcard taped to oatmeal linen), `plant_pothos_small` (`59.2 KB`, craquelure dipped stoneware pot + 3 cascading golden pothos vines w/ live breeze sway), `mug_ceramic` (`32.4 KB`, speckled stoneware + dipped terracotta lip + brew crema & hanging teabag tag), and `books_stack` (`44.3 KB`, 4 staggered clothbound hardcovers + crimson silk ribbon & brass clip).
+  - **Interactive Restoration Props (`P4-7a`)**: `box_decor_small` (`22.3 KB`, corrugated carton w/ curled peeling tape tab & `"FRAGILE"` stamp label), `box_books_medium` (`36.7 KB`, weight-bowed book carton w/ H-tape, taut braided jute twine bow & `"ATTIC BOOKS"` label), `broken_window_planks` (`27.2 KB`, 3 splintered attic-pine boards + diagonal brace & 10 embedded rusty iron nails), `broken_loose_floorboard` (`17.9 KB`, jagged split dark-oak board w/ warped lifted half, splinter shard & 4 bent nails), `trash_paper_pile` (`25.0 KB`, 3 creased attic newsprint wads on folded broadsheet), `trash_soda_cans` (`10.4 KB`, dented vintage coral & crushed sideways sage-mint cans w/ pull-tabs), and `trash_dust_bunny` (`21.9 KB`, organic multi-lobe lint cluster w/ stray coiled terracotta yarn & dry leaf fleck).
+- **Animated 3D Sweeping Broom (`sweepingBroom.ts`)**: Selecting **Trash Bag** and dragging or tapping to clear debris now summons a tactile single-draw-call 3D wooden cottage parlour broom (`0` draw calls when hidden) that tracks swipe direction, sweeps with rhythmic bristle oscillation and single-tap whisk bursts, plays velocity-mapped `broom_swish` CC0 foley + soft haptics, emits warm `broom_dust` motes, and respects `Reduced Motion` and mute settings.
+- **Room 01 `version: 1 → 2` Discovery Upgrade (`save-safety`)**: Added a 3rd keepsake moving box (`box_memories_01`) resting at the corner of Grandmother's heirloom rug, unlocking a 2nd bilingual (EN + FA) Secret Memory Note (*"About the Woven Rug"* / *«درمورد فرش دست‌بافت»*), safely merged into existing `v1` player saves via `knownInitialEntityIds` without disturbing moved/stashed furniture.
+- **Locked UI Design Tokens & 3D/UI Pipeline Automation**: Added locked `docs/design-tokens.json`, `npm run check:ui-tokens -- --strict` (`341 → 0` UI token drift violations), subtle SVG cotton-paper grain & spring drawer/modal polish, plus reusable Blender PBR baking (`cozy_pbr_kit.py`), 5-view studio critique (`render_turntable_audit.py`), and GLB budget validator (`validate_asset.py`).
+
+### Changed
+- **Mobile Shadow-Pass Performance Optimization (`ModelAssetMesh.tsx`)**: Major furniture, boxes, broken fixtures, and larger tabletop pieces keep crisp directional shadows while flat rugs, flush wall art, floor trash, and `1×1` tabletop filler props rely on their baked Cycles AO + single batched contact shadow layer — dropping Room 01 draw calls by `~18–22` DC and `~35k` triangles so both initial (`DC 67`, `142.0k tris`) and fully unpacked (`DC 76`, `163.1k tris`) states stay comfortably inside Android budgets (`<= 90 DC`, `<= 180k tris`).
+- **Wall Art Curtain Breathing Margin (`handTool.ts`)**: Auto-placed wall art now prefers a 1-cell visual breathing margin around windows so unpacked frames hang cleanly clear of sheer curtains.
+
+### Verified
+- **Automated Gates**: `npm run check:layers` (`81` files, `0` violations), `npm run check:ui-tokens -- --strict` (`15` UI files, `0` violations), `npm run typecheck` (`0` errors), `npm test` (`21` files, **`151/151` tests**), `npm run build`, `npx cap sync android` (all 5 plugins + all 21 Draco `.glb`s + offline WASM Draco decoders synced), and Gradle `assembleDebug` (`CozyRoom-v0.4.0-phase4-room01-debug.apk`, `9.30 MB`).
+- **Live `360×800` Browser QA (EN LTR + FA RTL across Morning / Golden Hour / Rainy Night)**: `0` console/network errors; initial Room 01 `DC 67 / 142.0k tris`; unpacked Room 01 `DC 76 / 163.1k tris`; 3D sweeping broom & Hero Inspect on heirloom Persian rug verified live.
+- **Real Android Device Run**: `NOT TESTED` yet on physical hardware for `v0.4.0-phase4-room01` (APK packaged and attached to GitHub Release for on-device QA).
+
 ## [0.3.0-phase3-notebook-ui] - 2026-12-29 (Phase 3 "Renovation Notebook" UI/UX & 3-Device Android QA)
 
 ### Added

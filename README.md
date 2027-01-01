@@ -12,7 +12,8 @@ An **offline-first 3D diorama room-cleaning and renovation game** built for **An
 
 - **Offline-First Android Shell**: Runs 100% offline inside Capacitor 9 WebView with bundled WASM Draco decoders, native `@capacitor/preferences` persistence, `@capacitor/haptics`, and `@capacitor/filesystem` + `@capacitor/share` photo export.
 - **Deterministic Pure-Core Engine (`src/core/`)**: Zero React, Three.js, DOM, or browser globals inside simulation code; versioned `v3` Zod save schema with lossless `rle_u8` surface mask persistence and room-version entity merge.
-- **Stylized-Realism Golden Slice & Renovation Notebook UI (Phases 2 & 3 Complete)**: All five Hero Blender 5.3 assets (`G1`–`G5`, Draco + WebP `< 100 KB`, `<= 2` primitives), 3-mood Cycles-baked shell lightmaps (`<= 3` live analytic lights), realistic architectural distress, floor+tabletop contact shadows, beveled walnut dollhouse plinth, 32 verified CC0 audio samples with a 3-channel Music/SFX/Ambience mixer, tactile wet-trail mop feel, configurable `Low/Medium/High` Quality Tiers with idle render throttling, toggleable live Perf HUD, in-canvas 360° Hero Close-Up Inspect Mode, and the bilingual **EN + Persian (`فارسی` RTL)** Hybrid **"Renovation Notebook"** UI across all 10 screens with 22 real Cycles-rendered transparent 3D catalog thumbnails and offline **Vazirmatn** typography.
+- **100% Sculpted Room 01 (*Cozy Attic Nook* v2) & 3D Sweeping Broom (Phase 4 Room 01 Complete)**: Every single Room 01 item (`20/20` catalog pieces — all 5 Hero assets `G1`–`G5`, redesigned heirloom walnut `bookshelf_tall`, redesigned Persian Toranj medallion `rug_woven_warm`, `side_table_round`, framed botanical & dusk-rooftop wall art, trailing pothos w/ breeze sway, stoneware mug, hardcover stack, 2 moving boxes, boarded window planks, cracked loose floorboard, crumpled newspapers, crushed vintage cans, and attic dust bunnies) is a handcrafted, Cycles-baked Draco+WebP `.glb` (`21` total models in `public/models/`), paired with an animated single-draw-call 3D cottage sweeping broom during trash cleanup and a `v1 → v2` save-safe 3rd keepsake box + 2nd memory note.
+- **Stylized-Realism Golden Slice & Renovation Notebook UI (Phases 2 & 3 Complete)**: 3-mood Cycles-baked shell lightmaps (`<= 3` live analytic lights), realistic architectural distress, floor+tabletop contact shadows, beveled walnut dollhouse plinth, 32 verified CC0 audio samples with a 3-channel Music/SFX/Ambience mixer, tactile wet-trail mop feel, configurable `Low/Medium/High` Quality Tiers with idle render throttling, toggleable live Perf HUD, in-canvas 360° Hero Close-Up Inspect Mode, locked `docs/design-tokens.json` (`0` drift violations), and the bilingual **EN + Persian (`فارسی` RTL)** Hybrid **"Renovation Notebook"** UI across all 10 screens with 22 real Cycles-rendered transparent 3D catalog thumbnails and offline **Vazirmatn** typography.
 - **3-Device Real Android Verification**: Verified on **Samsung Galaxy A7 (2017)** (`LOW 1.00×`), **Xiaomi Redmi 10A** (`MED 1.50×`), and **Samsung Galaxy S24 Ultra** (`HIGH 1.75×`, `97–120 FPS` active).
 - **Mobile-First Touch Controls**: Designed for `360×800` portrait and landscape touchscreens with `>= 48×48px` CSS touch targets, safe-area padding, and dedicated touch arbitration so 2-finger pinch/orbit never fights 1-finger scrubbing/painting.
 
@@ -68,10 +69,11 @@ npm run dev
 ### Mandatory Verification Gates
 Run before committing any change:
 ```bash
-npm run check:layers   # Verifies strict layer boundaries (0 violations)
-npm run typecheck      # Strict tsc --noEmit across app + pure core
-npm test               # Runs Vitest suite (20 files, 145 tests)
-npm run build          # Builds production web bundle (Vite 8)
+npm run check:layers             # Verifies strict layer boundaries (0 violations)
+npm run check:ui-tokens -- --strict # Verifies locked design-tokens.json parity (0 drift)
+npm run typecheck                # Strict tsc --noEmit across app + pure core
+npm test                         # Runs Vitest suite (21 files, 151 tests)
+npm run build                    # Builds production web bundle (Vite 8)
 ```
 
 ### Android Sync & Debug APK Build
@@ -105,5 +107,6 @@ Tagged releases (`v*`) automatically run all quality gates, build the Android De
 - [x] **Phase 2 (Part 1)**: All 5 Golden Slice Hero Blender assets (`G1`–`G5`) sculpted, baked, integrated, and verified
 - [x] **Phase 2 (Part 2)**: 3-mood Cycles-baked shell lightmaps (`<= 3` live lights), realistic architectural distress, wet-trail mop feel & CC0 3-channel audio mixer, Quality Tiers (`Low/Medium/High`) + idle throttling, live Perf HUD, and 360° Close-Up Hero Inspect Mode
 - [x] **Phase 3**: "Renovation Notebook" Hybrid UI/UX redesign (all 10 screens, bilingual EN + FA/RTL with offline Vazirmatn, 22 real Cycles-rendered 3D catalog thumbnails, 3-device Android QA)
-- [ ] **Phase 4**: Complete Room 01 (*Cozy Attic Nook*) discovery loop & Room 02 (*Botanical Sunroom Studio*) conservatory overhaul
+- [x] **Phase 4 (Room 01 Complete)**: 100% sculpted *Cozy Attic Nook* (`20/20` custom `.glb` props incl. heirloom Persian medallion rug, boxes, broken fixtures & trash), animated 3D sweeping broom, Room 01 `v2` save-safe discovery upgrade, locked UI design-token gate (`0` drift), and shadow-pass budget optimization (`DC 67–76`, `142k–163k tris`)
+- [ ] **Phase 4B (Room 02)**: *Botanical Sunroom Studio* conservatory glazing overhaul & Room 02 sculpted furniture pack (`sofa_boucle`, `coffee_table_walnut`, `lamp_floor_arc`, `cat_bed_cozy`, `easel_artist_wood`, etc.)
 - [ ] **Phase 5–6**: Real-Room Capture pipeline & scalable room packs
