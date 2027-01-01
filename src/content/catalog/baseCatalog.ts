@@ -19,6 +19,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       primaryColor: '#D6CEBF',
       accentColor: '#9E9484',
       variant: 'paper_pile',
+      modelUrl: './models/trash_paper_pile.glb',
     },
   },
   {
@@ -37,6 +38,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       primaryColor: '#C85A53',
       accentColor: '#BFC4C9',
       variant: 'soda_cans',
+      modelUrl: './models/trash_soda_cans.glb',
     },
   },
   {
@@ -55,6 +57,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       primaryColor: '#A9A29A',
       accentColor: '#8B847C',
       variant: 'dust_bunny',
+      modelUrl: './models/trash_dust_bunny.glb',
     },
   },
 
@@ -74,6 +77,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'plank',
       primaryColor: '#7F5A3B',
       accentColor: '#4E3929',
+      modelUrl: './models/broken_window_planks.glb',
     },
   },
   {
@@ -91,6 +95,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'plank',
       primaryColor: '#8C6239',
       accentColor: '#593E23',
+      modelUrl: './models/broken_loose_floorboard.glb',
     },
   },
 
@@ -110,6 +115,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'cardboard_box',
       primaryColor: '#C59B6D',
       accentColor: '#9E7850',
+      modelUrl: './models/box_decor_small.glb',
     },
   },
   {
@@ -127,6 +133,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'cardboard_box',
       primaryColor: '#BA8F63',
       accentColor: '#8E6A44',
+      modelUrl: './models/box_books_medium.glb',
     },
   },
 
