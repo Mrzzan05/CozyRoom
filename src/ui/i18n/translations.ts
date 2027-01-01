@@ -555,7 +555,7 @@ const HERO_CRAFT_STORIES: Readonly<
     bookshelf_tall:
       'Heirloom chestnut-walnut bookcase on tapered legs with arched aprons, carved corbels, sunlit honey-oak beadboard back, sculpted stoneware songbird, framed meadow watercolor, walnut-brass hourglass, dipped bud vase, woven keepsake basket, and draped silk ribbons.',
     rug_woven_warm:
-      'Hand-loomed terracotta and oat-cream kilim wool rug with subtle sunlit center patina, gently curled corner, stitched linen maker’s tag, and 36 hand-knotted flax fringe tassels.',
+      'Heirloom hand-knotted Persian-inspired wool carpet in madder terracotta, midnight indigo, and antique gold—woven with a 16-scallop Toranj central medallion, twin spearhead finials, corner spandrels, a botanical ivory vine border, sunlit center patina, curled corner, linen atelier tag, and 40 knotted tassels.',
     side_table_round:
       'Turned golden satin-beech side table with beveled bullnose top, faint teacup ring patina, splayed legs with antique-brass ferrules, woven rattan lower shelf, celadon-cork coasters, and folded linen cloth.',
     frame_art_large:
@@ -585,7 +585,7 @@ const HERO_CRAFT_STORIES: Readonly<
     bookshelf_tall:
       'کتابخانه‌ی گردوی کهنه با پایه‌های مخروطی، پیشانی هلالی، سرستون‌های تراش‌خورده، پشت‌بند تخته‌کوب بلوط عسلی، مجسمه‌ی پرنده‌ی سرامیکی، تابلوی آبرنگ دشت آفتابی، ساعت شنی برنجی، گلدان سرامیکی دو‌رنگ، سبد بافته‌شده و روبان‌های ابریشمی.',
     rug_woven_warm:
-      'گلیم دست‌بافت پشمی به رنگ سفالی و کرم جو با رد لطیف آفتاب‌خوردگی در مرکز، گوشه‌ی کمی برگشته، برچسب کتانی دوخته‌شده و ۳۶ ریشه‌ی گره‌دار دست‌ساز.',
+      'فرش دست‌بافت پشمی اصیل با طرح ترنج و لچک به رنگ‌های لاکی، سرمه‌ای، طلایی کهنه و کرم عاجی؛ دارای ترنج شانزده‌پر مرکزی، سرترنج‌های دوطرفه، حاشیه‌ی اسلیمی گل‌دار، رد لطیف آفتاب‌خوردگی، گوشه‌ی کمی برگشته، برچسب کتانی و ۴۰ ریشه‌ی گره‌دار دست‌ساز.',
     side_table_round:
       'میز عسلی گرد چوب راش طلایی با لبه‌ی پخ‌دار، رد لطیف فنجان چای، پایه‌های مخروطی با کفشک برنجی، طبقه‌ی حصیری بافته‌شده، زیرلیوانی‌های سرامیکی سلادون و دستمال کتانی تاشده.',
     frame_art_large:

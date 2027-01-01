@@ -20,7 +20,7 @@ public/models/
   mug_ceramic.glb           # Active (Phase 4 P4-6a — Draco glTF 2.0 + WebP, 1,268 tris, 1 draw call, 1 UV, 32.4 KB)
   plant_monstera.glb        # Active (Phase 2 G4 — Draco glTF 2.0 + WebP, 2 primitives w/ foliage sway)
   plant_pothos_small.glb    # Active (Phase 4 P4-5 — Draco glTF 2.0 + WebP, 3,608 tris, 2 primitives w/ foliage sway, 1 UV, 59.2 KB)
-  rug_woven_warm.glb        # Active (Phase 4 P4-2 — Draco glTF 2.0 + WebP, 2,624 tris, 1 draw call, 1 UV, 43.0 KB)
+  rug_woven_warm.glb        # Active (Phase 4 P4-2 v3 Heirloom Persian Medallion — Draco glTF 2.0 + WebP, 2,756 tris, 1 draw call, 1 UV, 60.3 KB)
   side_table_round.glb      # Active (Phase 4 P4-3 — Draco glTF 2.0 + WebP, 3,324 tris, 1 draw call, 1 UV, 59.2 KB)
   teapot_ceramic_set.glb    # Active (Draco glTF 2.0)
   vinyl_player_retro.glb    # Active (Phase 2 G5 — Draco glTF 2.0 + WebP, 2 primitives w/ PlatterSpin rig & smoked-acrylic lid)
