@@ -179,8 +179,8 @@ def render_audit_views(
     fbsdf.inputs["Roughness"].default_value = 0.92
     floor.data.materials.append(fmat)
 
-    # Scale three-point studio light energy smoothly with object radius
-    light_scale = max(0.35, (dist / 2.6) ** 2)
+    # Scale three-point studio light energy smoothly with object radius (true inverse-square for small tabletop props!)
+    light_scale = max(0.025, (dist / 2.6) ** 2)
     key_l = _add_area_light(
         scene,
         "__AuditKeyLight",
