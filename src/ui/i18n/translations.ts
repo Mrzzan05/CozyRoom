@@ -558,6 +558,16 @@ const HERO_CRAFT_STORIES: Readonly<
       'Hand-loomed terracotta and oat-cream kilim wool rug with subtle sunlit center patina, gently curled corner, stitched linen maker’s tag, and 36 hand-knotted flax fringe tassels.',
     side_table_round:
       'Turned golden satin-beech side table with beveled bullnose top, faint teacup ring patina, splayed legs with antique-brass ferrules, woven rattan lower shelf, celadon-cork coasters, and folded linen cloth.',
+    frame_art_large:
+      'Stepped mitered aged-oak gallery frame with antique-brass inner fillet, beveled cotton passepartout mat, exhibition plaque, braided hanging wire, and an original pressed-fern & wildflower botanical specimen plate.',
+    frame_photo_small:
+      'Rubbed honey-pine cottage frame holding a slightly tilted watercolor postcard of dusk attic rooftops, a glowing dormer window, and a chimney cat—taped onto oatmeal linen with angled masking tape.',
+    plant_pothos_small:
+      'Hand-thrown craquelure cream stoneware pot with dipped unglazed clay foot, birch plant marker stake, and variegated golden pothos heart-leaves cascading down three trailing vines.',
+    mug_ceramic:
+      'Wheel-thrown speckled stoneware mug with dipped terracotta lip, unglazed clay foot ring, thumb-dimpled ear handle, rich warm brew with crema ring, and a draped cotton teabag string & diamond paper tag.',
+    books_stack:
+      'Four organically staggered buckram clothbound hardcovers with raised spine hubs, gold-foil bands, striped deckle pages, an embossed sage journal cover, a draped crimson silk ribbon, tucked slip, and antique-brass clip.',
   },
   fa: {
     desk_oak:
@@ -578,6 +588,16 @@ const HERO_CRAFT_STORIES: Readonly<
       'گلیم دست‌بافت پشمی به رنگ سفالی و کرم جو با رد لطیف آفتاب‌خوردگی در مرکز، گوشه‌ی کمی برگشته، برچسب کتانی دوخته‌شده و ۳۶ ریشه‌ی گره‌دار دست‌ساز.',
     side_table_round:
       'میز عسلی گرد چوب راش طلایی با لبه‌ی پخ‌دار، رد لطیف فنجان چای، پایه‌های مخروطی با کفشک برنجی، طبقه‌ی حصیری بافته‌شده، زیرلیوانی‌های سرامیکی سلادون و دستمال کتانی تاشده.',
+    frame_art_large:
+      'قاب گالری فارسی‌بر بلوط کهنه با نوار داخلی برنج آنتیک، پاسپارتوی پنبه‌ای پخ‌دار، پلاک برنجی نمایشگاهی، سیم آویز بافته‌شده و تابلوی گیاه‌شناسی سرخس و گل‌های وحشی پرس‌شده.',
+    frame_photo_small:
+      'قاب چوب کاج عسلی با کارت‌پستال آبرنگی کمی کج از بام‌های غروب زیرشیروانی، پنجره‌ی نورانی و گربه‌ی روی دودکش؛ چسبیده روی کتان جو با دو تکه چسب کاغذی مورب.',
+    plant_pothos_small:
+      'گلدان سرامیکی ترک‌دار دست‌ساز کرم با پایه‌ی سفالی بدون لعاب، نشانگر چوبی دست‌نویس و پوتوس ابلق طلایی با برگ‌های قلبی و سه شاخه‌ی آویز پرپشت.',
+    mug_ceramic:
+      'ماگ سرامیکی دست‌ساز خال‌دار با لبه‌ی لعاب سفالی، پایه‌ی خام رسی، دسته‌ی ارگونومیک با فرورفتگی شست، چای داغ خوش‌عطر و نخ و اتیکت کاغذی کیسه‌چای آویزان روی لبه.',
+    books_stack:
+      'چهار کتاب جلدسخت پارچه‌ای با چیدمان طبیعی، عطف‌های برجسته با نوار طلاکوب، لبه‌ی ورقه‌های خط‌دار، جلد سبز مریم‌گلی طلاکوب‌شده، روبان ابریشمی زرشکی، یادداشت کوچک و گیره برنجی.',
   },
 };
 

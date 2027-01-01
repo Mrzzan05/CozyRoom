@@ -278,6 +278,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'plant',
       primaryColor: '#669460',
       accentColor: '#E5D3B3',
+      modelUrl: './models/plant_pothos_small.glb',
     },
   },
   {
@@ -313,6 +314,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'cylinder',
       primaryColor: '#F2E8DC',
       accentColor: '#A65D46',
+      modelUrl: './models/mug_ceramic.glb',
     },
   },
   {
@@ -330,6 +332,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'box',
       primaryColor: '#4E6E75',
       accentColor: '#C87D55',
+      modelUrl: './models/books_stack.glb',
     },
   },
   {
@@ -347,6 +350,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'frame',
       primaryColor: '#7A5638',
       accentColor: '#E9E2D0',
+      modelUrl: './models/frame_art_large.glb',
     },
   },
   {
@@ -364,6 +368,7 @@ const RAW_BASE_CATALOG_ITEMS: readonly CatalogItem[] = [
       shape: 'frame',
       primaryColor: '#9C7248',
       accentColor: '#F5EFE6',
+      modelUrl: './models/frame_photo_small.glb',
     },
   },
 

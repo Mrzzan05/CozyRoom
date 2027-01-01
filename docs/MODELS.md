@@ -11,10 +11,15 @@ Match the catalog item's `id` in `src/content/catalog/baseCatalog.ts`:
 ```text
 public/models/
   armchair_mustard.glb      # Active (Phase 2 G2 — Draco glTF 2.0 + WebP)
+  books_stack.glb           # Active (Phase 4 P4-6b — Draco glTF 2.0 + WebP, 1,630 tris, 1 draw call, 1 UV, 44.3 KB)
   bookshelf_tall.glb        # Active (Phase 4 P4-1 v2 — Draco glTF 2.0 + WebP, 6,802 tris, 1 draw call, 1 UV, 98.4 KB)
   desk_oak.glb              # Active (Phase 2 G1 — Draco glTF 2.0 + WebP)
+  frame_art_large.glb       # Active (Phase 4 P4-4a — Draco glTF 2.0 + WebP, 1,550 tris, 1 draw call, 1 UV, 33.6 KB)
+  frame_photo_small.glb     # Active (Phase 4 P4-4b — Draco glTF 2.0 + WebP, 816 tris, 1 draw call, 1 UV, 25.9 KB)
   lamp_desk_warm.glb        # Active (Phase 2 G3 — Draco glTF 2.0 + WebP + Emissive)
+  mug_ceramic.glb           # Active (Phase 4 P4-6a — Draco glTF 2.0 + WebP, 1,268 tris, 1 draw call, 1 UV, 32.4 KB)
   plant_monstera.glb        # Active (Phase 2 G4 — Draco glTF 2.0 + WebP, 2 primitives w/ foliage sway)
+  plant_pothos_small.glb    # Active (Phase 4 P4-5 — Draco glTF 2.0 + WebP, 3,608 tris, 2 primitives w/ foliage sway, 1 UV, 59.2 KB)
   rug_woven_warm.glb        # Active (Phase 4 P4-2 — Draco glTF 2.0 + WebP, 2,624 tris, 1 draw call, 1 UV, 43.0 KB)
   side_table_round.glb      # Active (Phase 4 P4-3 — Draco glTF 2.0 + WebP, 3,324 tris, 1 draw call, 1 UV, 59.2 KB)
   teapot_ceramic_set.glb    # Active (Draco glTF 2.0)

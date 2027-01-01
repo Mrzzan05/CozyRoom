@@ -587,15 +587,15 @@ HERO_BLENDS = [
     ("bookshelf_tall", 28.0, 14.0, 0.86),
     ("rug_woven_warm", 32.0, 46.0, 0.78),
     ("side_table_round", 32.0, 22.0, 0.84),
+    ("frame_art_large", 22.0, 12.0, 0.84),
+    ("frame_photo_small", 22.0, 12.0, 0.84),
+    ("plant_pothos_small", 32.0, 22.0, 0.84),
+    ("mug_ceramic", 34.0, 22.0, 0.82),
+    ("books_stack", 34.0, 24.0, 0.84),
 ]
 
 PROCEDURAL_ITEMS = [
     "teapot_ceramic_set",
-    "plant_pothos_small",
-    "mug_ceramic",
-    "books_stack",
-    "frame_art_large",
-    "frame_photo_small",
     "sofa_boucle",
     "coffee_table_walnut",
     "lamp_floor_arc",
